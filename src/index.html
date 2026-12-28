@@ -1,0 +1,18 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Gatito cursor</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: transparent; }
+  #gato { position: absolute; left: 0; top: 0; visibility: hidden; will-change: transform; }
+  #zzz { position: absolute; left: 50%; top: 22%; font: 800 15px system-ui; color: #fff;
+         -webkit-text-stroke: 3px #3a2a35; paint-order: stroke fill; opacity: 0; transition: opacity .4s; }
+  #zzz.si { opacity: 1; animation: flotar 2.4s ease-in-out infinite; }
+  @keyframes flotar { 50% { transform: translate(5px, -7px); } }
+  .rayitas { position: absolute; left: 0; top: 0; width: 0; height: 0; }
+  .rayitas svg { position: absolute; left: -20px; top: -20px; width: 40px; height: 40px; overflow: visible; animation: rayitas .26s ease-out both; }
+  .rayitas path { fill: none; stroke-linecap: round; }
+  @keyframes rayitas { 0% { transform: scale(.55); } 55% { transform: scale(1); opacity: 1; } 100% { transform: scale(1.12); opacity: 0; } }
+</style>
+<div id="gato"><canvas></canvas><div id="zzz">z Z</div></div>
+<script type="importmap">{ "imports": { "three": "../node_modules/three/build/three.module.js" } }</script>
+<script type="module" src="app.js"></script>

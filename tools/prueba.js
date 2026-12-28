@@ -1,0 +1,43 @@
+const { app, BrowserWindow, screen } = require('electron');
+const fs = require('fs'), path = require('path');
+// GATITO_PRUEBA=<carpeta>: arranca, guarda solo lo que dibuja la app (no la pantalla) y sale.
+module.exports = function prueba({ ventanas, listas, guardian, juego }) {
+  setTimeout(async () => {
+    console.log('ventanas', ventanas.length, 'listas', listas.size, 'guardian', !!guardian, 'mouse', screen.getCursorScreenPoint());
+    for (const [i, v] of ventanas.entries()) {
+      const espera = (ms) => new Promise((r) => setTimeout(r, ms));
+      const foto = async (n) => fs.writeFileSync(path.join(process.env.GATITO_PRUEBA, `${n}${i}.png`), (await v.webContents.capturePage()).toPNG());
+      const js = (c) => v.webContents.executeJavaScript(c);
+      for (const [n, dx, dy] of [['espalda', 0, -1], ['frente', 0, 1], ['costado', 1, 0]]) { // click mirando a cada lado
+        for (let k = 0; k <= 30; k++) { await js(`window.simularMouse(${500 + dx * k * 5}, ${450 + dy * k * 5})`); await espera(16); }
+        await espera(350); js("window.simular('izq')"); await espera(170);
+        const r = await v.webContents.capturePage({ x: 400, y: 200, width: 350, height: 500 });
+        fs.writeFileSync(path.join(process.env.GATITO_PRUEBA, `click-${n}${i}.png`), r.toPNG()); await espera(450);
+      }
+      v.webContents.executeJavaScript("window.simular('izq')");
+      await espera(170); await foto('golpe'); await espera(600);
+      // Rueda: 1/120 de paso, imperceptible para otras apps
+      require('koffi').load('user32.dll').func('void __stdcall mouse_event(uint32_t f, uint32_t x, uint32_t y, int32_t d, uintptr_t e)')(0x800, 0, 0, -1, 0);
+      await espera(200);
+      const r = await v.webContents.executeJavaScript('window.diagnostico()');
+      await foto('bola'); await espera(900);
+      await foto('despues');
+      console.log('despues', JSON.stringify(await v.webContents.executeJavaScript('window.diagnostico()')));
+      console.log(JSON.stringify(v.pantalla), JSON.stringify(v.getBounds()), JSON.stringify(r));
+    }
+    // Juego de mentira: ventana casi invisible en pantalla completa que oculta el cursor
+    const ver = (n) => console.log(n, 'visibles', ventanas.filter((v) => v.isVisible()).length, 'cursorOculto', juego.cursorOculto(), 'completa', juego.pantallaCompleta());
+    const espera = (ms) => new Promise((r) => setTimeout(r, ms)), d = screen.getDisplayNearestPoint(screen.getCursorScreenPoint());
+    ver('antes');
+    const g = new BrowserWindow({ ...d.bounds, frame: false, fullscreen: true, opacity: 0.02, skipTaskbar: true });
+    await g.loadURL('data:text/html,<body style="cursor:none;height:100vh;margin:0">'); g.focus(); await espera(1500); ver('juego');
+    await g.webContents.insertCSS('body{cursor:default!important}'); await espera(1200); ver('menu del juego');
+    await g.webContents.insertCSS('html body{cursor:none!important}'); await espera(1200); ver('otra vez');
+    g.destroy(); await espera(1200); ver('cerrado');
+    require('koffi').load('user32.dll').func('void __stdcall mouse_event(uint32_t f, uint32_t x, uint32_t y, int32_t d, uintptr_t e)')(0x800, 0, 0, -1, 0);
+    await espera(200);
+    console.log('scroll despues del juego: bola', (await Promise.all(ventanas.map((v) => v.webContents.executeJavaScript('window.diagnostico().bola')))).join(' '));
+    if (process.env.GATITO_CRASH) process.kill(process.pid, 'SIGKILL');
+    app.quit();
+  }, 5000);
+};

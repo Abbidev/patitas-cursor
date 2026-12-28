@@ -1,0 +1,61 @@
+<!doctype html><meta charset="utf-8">
+<script type="importmap">{ "imports": { "three": "../node_modules/three/build/three.module.js" } }</script>
+<script type="module">
+// Tira de cuadros del golpe y de la voltereta, vistos de tres cuartos, de perfil y de espaldas
+import { crearEscena } from '../src/escena.js';
+import { crearPasos } from '../src/pasos.js';
+import { separacion } from '../src/movimiento.js';
+const c = document.createElement('canvas'), e = crearEscena(c), k = document.createElement('canvas'), g = k.getContext('2d'); k.width = 1600;
+const m = e.camara; m.left = m.bottom = -1.7; m.right = m.top = 1.7; m.updateProjectionMatrix();
+const dibujar = (x, y, rumbo, pose) => {
+  const s = separacion(rumbo, e.gato.distancia), marcha = crearPasos().paso({ x: 0, z: 0 }, rumbo, e.gato.reposo, 0, 1 / 60);
+  e.gato.raiz.rotation.y = rumbo;
+  e.gato.posar({ t: 1, faseCola: 1.2, marcha, objetivo: { x: Math.sin(rumbo) * s, z: Math.cos(rumbo) * s }, ...pose });
+  e.dibujar(); g.drawImage(c, x, y, 200, 200);
+  if (pose.golpe) { g.fillStyle = '#ff5fa2'; g.beginPath(); g.arc(x + 100 + Math.sin(rumbo) * s * 100 / 1.7, y + 100 + Math.cos(rumbo) * s * 0.764 * 100 / 1.7, 3, 0, 7); g.fill(); }
+};
+window.colores = () => { // el gato en cada color y en tamano real
+  const T = 320; e.elegir('H'); k.height = 760; g.fillStyle = '#e6eef0'; g.fillRect(0, 0, 1600, 760);
+  ['naranja', 'gris', 'negro', 'atigrado', 'blanco'].forEach((col, i) => {
+    e.gato.pintar(col);
+    [[0.3, 0, {}], [1.2, 300, { sentar: 1 }], [0.5, 620, {}]].forEach(([r, y, p], j) => {
+      const t = j === 2 ? 116 : T, marcha = crearPasos().paso({ x: 0, z: 0 }, r, e.gato.reposo, 0, 1 / 60);
+      e.medir(t); if (j === 2) { g.fillStyle = ['#fff', '#1e1f24', '#4a7fc0', '#fff', '#1e1f24'][i]; g.fillRect(i * T + 60, y, 200, 130); }
+      e.gato.raiz.rotation.y = r; e.gato.posar({ t: 1, faseCola: 1.2, marcha, objetivo: { x: Math.sin(r) * 0.66, z: Math.cos(r) * 0.66 }, ...p }); e.dibujar(); g.drawImage(c, i * T + (T - t) / 2, y + (j === 2 ? 10 : 0), t, t);
+    });
+  });
+  e.gato.pintar('naranja'); return k.toDataURL();
+};
+window.lupa = (d) => {
+  const T = 400; e.elegir(d); e.medir(T); k.height = 1200; g.fillStyle = '#e6eef0'; g.fillRect(0, 0, 1600, 1200);
+  [[0.5, {}], [1.5, { golpe: { tipo: 'der', t: 0.14 }, feliz: 1 }], [0.3, { golpe: { tipo: 'izq', t: 0.05 }, feliz: 1 }], [0.6, { sentar: 1, dormir: 1 }], ...[1, 3, 4, 5].map((i) => [1.2, { bola: 1, anguloBola: i * Math.PI / 4 }]), ...[0, 2, 5, 6].map((i) => [0.5, { bola: 1, anguloBola: i * Math.PI / 4 }])]
+    .forEach(([r, p], i) => { const s = separacion(r, e.gato.distancia), marcha = crearPasos().paso({ x: 0, z: 0 }, r, e.gato.reposo, 0, 1 / 60);
+      e.gato.raiz.rotation.y = r; e.gato.posar({ t: 1, faseCola: 1.2, marcha, objetivo: { x: Math.sin(r) * s, z: Math.cos(r) * s }, ...p }); e.dibujar(); g.drawImage(c, (i % 4) * T, Math.floor(i / 4) * T, T, T); });
+  return k.toDataURL();
+};
+window.tira = (d) => {
+  e.elegir(d); e.medir(200); k.height = 1600; g.fillStyle = '#e6eef0'; g.fillRect(0, 0, 1600, 1600);
+  const golpe = (y, r, tipo) => [0.02, 0.04, 0.06, 0.09, 0.12, 0.2, 0.3, 0.38].forEach((t, i) => dibujar(i * 200, y, r, { golpe: { tipo, t }, feliz: 1 }));
+  const rueda = (y, r) => { for (let i = 0; i < 8; i++) dibujar(i * 200, y, r, { bola: 1, anguloBola: i * Math.PI / 4 }); };
+  golpe(0, 0.6, 'izq'); golpe(200, 1.4, 'der'); golpe(400, 0.2, 'medio'); rueda(600, 0.6); rueda(800, 1.4);
+  for (let i = 0; i < 8; i++) dibujar(i * 200, 1000, 0.8, { bola: i / 7, anguloBola: i * 0.12 });
+  [[0.6, {}], [-1.5, {}], [2.8, {}], [0.4, { sentar: 1 }], [1.5, { sentar: 1 }], [2.9, { sentar: 1 }], [0.6, { sentar: 1, dormir: 1 }], [1.5, { sentar: 1, dormir: 1 }],
+    [0.3, { mareo: 1 }], [0.3, { sentar: 1, gesto: 'enojo' }], [0.3, { sentar: 1, gesto: 'huh' }], [0.3, { arrastrar: 1, gesto: 'triste' }], [1.5, { arrastrar: 1 }], [0.3, { feliz: 1 }], [0.3, { parpadeo: true }], [2.8, { sentar: 1, dormir: 1 }]]
+    .forEach(([r, p], i) => dibujar((i % 8) * 200, 1200 + 200 * Math.floor(i / 8), r, p));
+  return k.toDataURL();
+};
+// Un cuadro de la animacion en bucle (ciclo de 4 s): clicks arriba, scroll abajo
+window.cuadro = (t) => {
+  if (e.gato !== window.listo) { e.elegir('H'); e.medir(300); window.listo = e.gato; k.width = 900; k.height = 560; }
+  g.fillStyle = '#e6eef0'; g.fillRect(0, 0, 900, 560);
+  const V = 2 * Math.PI, l = (v) => Math.min(1, Math.max(0, v)), u = t % 1 - 0.2, golpe = u >= 0 && u < 0.42 ? { tipo: ['izq', 'der', 'izq', 'medio'][Math.floor(t)], t: u } : null;
+  const q = t % 2, giro = l((q - 0.4) / 1.1), rueda = { bola: l(Math.min((q - 0.3) / 0.15, (1.65 - q) / 0.15)), anguloBola: V * giro * giro * (3 - 2 * giro) };
+  [0.5, 1.4, 2.6].forEach((r, i) => { [golpe ? { golpe, feliz: 1 } : {}, rueda].forEach((p, j) => {
+    const s = separacion(r, e.gato.distancia), marcha = crearPasos().paso({ x: 0, z: 0 }, r, e.gato.reposo, 0, 1 / 60);
+    e.gato.raiz.rotation.y = r; e.gato.posar({ t, faseCola: t * V / 2, marcha, objetivo: { x: Math.sin(r) * s, z: Math.cos(r) * s }, ...p });
+    e.dibujar(); g.drawImage(c, i * 300, j * 260, 300, 300);
+  }); });
+  return k.toDataURL();
+};
+document.title = 'ok';
+</script>

@@ -1,0 +1,15 @@
+node_modules/
+
+# Se generan con npm run empaquetar; el instalador va en Releases (GitHub no acepta archivos de mas de 100 MB)
+dist/
+Gatito Cursor para compartir/
+*.rar
+*.zip
+*.exe
+
+# Pruebas y archivos de trabajo
+galeria/
+fotos.png
+blender/*.blend
+blender/*.blend1
+blender/fotos/

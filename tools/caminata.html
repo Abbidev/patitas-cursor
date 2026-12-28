@@ -1,0 +1,37 @@
+<!doctype html><meta charset="utf-8">
+<script type="importmap">{ "imports": { "three": "../node_modules/three/build/three.module.js" } }</script>
+<script type="module">
+// Simula el mouse y dibuja al gato caminando con la logica real. Camara fija: se ve si las patas patinan.
+import { crearEscena, INCLINACION, MITAD } from '../src/escena.js';
+import { crearMovimiento } from '../src/movimiento.js';
+import { crearPasos } from '../src/pasos.js';
+const c = document.createElement('canvas'), e = crearEscena(c), U = 62, SEN = Math.sin(INCLINACION), dt = 1 / 60, W = 900, H = 400;
+e.elegir('H'); e.medir(Math.round(U * MITAD * 2)); const lado = Math.round(U * MITAD * 2);
+const suave = (a, b, v) => a + (b - a) * (1 - Math.exp(-v * dt)), tr = (t, a, b) => Math.min(1, Math.max(0, (t - a) / (b - a)));
+// Toques cortos, caminata lenta, giro y corrida
+const mouse = (t) => {
+  let x = 200, y = 260;
+  x += 14 * tr(t, 0.4, 0.5) + 14 * tr(t, 1, 1.1) + 14 * tr(t, 1.6, 1.7) + 200 * tr(t, 2.2, 4.2) - 230 * tr(t, 4.6, 5.8) + 560 * tr(t, 6.2, 7.1);
+  y -= 70 * tr(t, 4.4, 4.8) - 60 * tr(t, 5.4, 5.9); return [x, y];
+};
+const k = document.createElement('canvas'); k.width = W; k.height = H; const g = k.getContext('2d');
+let mov = crearMovimiento(), pas = crearPasos(), andar = 0, mirar = 0, n = 0, cola = 0;
+window.avanzar = (cuadros) => {
+  let x, y, m, r;
+  for (let j = 0; j < cuadros; j++) {
+    [x, y] = mouse(n++ * dt); const gx = x / U, gz = y / (U * SEN);
+    m = mov.paso(gx, gz, dt, e.gato.distancia); r = pas.paso(m.pos, m.rumbo, e.gato.reposo, 0, dt);
+    andar = suave(andar, Math.min(1, m.camino / dt / 5 + m.giro / dt / 8), 12); cola += dt * (1.8 + 1.8 * andar);
+    const ox = gx - m.pos.x, oz = gz - m.pos.z; mirar = suave(mirar, Math.sin(Math.atan2(ox, oz) - m.rumbo) * 0.6 * Math.min(1, Math.hypot(ox, oz)), 16);
+    e.gato.raiz.rotation.y = m.rumbo;
+    e.gato.posar({ t: n * dt, fase: r.fase, faseCola: cola, andar, marcha: r, mirar, giro: m.falta, objetivo: { x: ox, z: oz } });
+  }
+  e.dibujar();
+  g.fillStyle = '#e6eef0'; g.fillRect(0, 0, W, H); g.strokeStyle = '#d3dee1'; g.beginPath();
+  for (let a = 0; a < W; a += 50) { g.moveTo(a, 0); g.lineTo(a, H); } for (let b = 0; b < H; b += 50 * SEN) { g.moveTo(0, b); g.lineTo(W, b); } g.stroke();
+  g.drawImage(c, m.pos.x * U - lado / 2, m.pos.z * U * SEN - lado / 2, lado, lado);
+  g.fillStyle = '#ff5fa2'; g.beginPath(); g.arc(x, y, 5, 0, 7); g.fill();
+  return k.toDataURL();
+};
+document.title = 'ok';
+</script>

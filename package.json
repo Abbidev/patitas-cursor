@@ -1,0 +1,61 @@
+{
+  "name": "gatito-cursor",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Un gatito 3D como cursor",
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+    "restaurar": "node src/restaurar.js",
+    "empaquetar": "electron-builder --win"
+  },
+  "dependencies": {
+    "koffi": "^3.5.1",
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
+  },
+  "productName": "Gatito Cursor",
+  "author": "Gatito Cursor",
+  "build": {
+    "appId": "gatito.cursor",
+    "npmRebuild": false,
+    "directories": {
+      "output": "dist",
+      "buildResources": "empaquetado"
+    },
+    "files": [
+      "src/**",
+      "package.json",
+      "!node_modules/three/**",
+      "node_modules/three/build/three.module.js",
+      "node_modules/three/build/three.core.js",
+      "node_modules/three/LICENSE",
+      "!node_modules/koffi/doc/**"
+    ],
+    "electronLanguages": [
+      "es",
+      "es-419",
+      "en-US"
+    ],
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "icon": "empaquetado/icono.ico"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "include": "empaquetado/instalador.nsh",
+      "artifactName": "Instalar Gatito Cursor.${ext}",
+      "shortcutName": "Gatito Cursor",
+      "language": "3082",
+      "installerLanguages": [
+        "es_ES"
+      ]
+    }
+  }
+}
