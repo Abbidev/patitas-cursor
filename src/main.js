@@ -38,7 +38,7 @@ function iniciar() {
 
   ipcMain.on('listo', (e) => { listas.add(e.sender.id); actualizarCursor(); });
   tray = new Tray(icono());
-  tray.setToolTip('Gatito cursor');
+  tray.setToolTip('Patitas Cursor');
   tray.on('click', () => tray.popUpContextMenu());
   menu();
   globalShortcut.register(ATAJO, alternarPausa);

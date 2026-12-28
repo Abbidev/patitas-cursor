@@ -1,6 +1,6 @@
-# 🐾 Gatito Cursor
+# 🐾 Patitas Cursor
 
-Un gatito 3D que reemplaza el cursor de Windows: camina detrás del mouse, le pega con la patita a lo que clickeás y se duerme si lo dejás quieto.
+Una mascota 3D que reemplaza el cursor de Windows. Por ahora es un gatito: camina detrás del mouse, le pega con la patita a lo que clickeás y se duerme si lo dejás quieto.
 
 ![El gatito siguiendo al mouse](docs/seguir.gif)
 
@@ -58,7 +58,7 @@ El menú está en el ícono del gatito, junto al reloj (a veces dentro de la fle
 
 ### Si el cursor queda raro
 
-Cerrá el gatito desde su ícono. Si sigue igual, cerrá sesión en Windows y volvé a entrar: el cambio de cursor no se guarda en el sistema.
+Cerrá Patitas Cursor desde su ícono. Si sigue igual, cerrá sesión en Windows y volvé a entrar: el cambio de cursor no se guarda en el sistema.
 
 ## Tecnologías
 

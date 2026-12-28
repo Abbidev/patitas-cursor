@@ -1,8 +1,8 @@
 {
-  "name": "gatito-cursor",
+  "name": "patitas-cursor",
   "version": "1.0.0",
   "private": true,
-  "description": "Un gatito 3D como cursor",
+  "description": "Una mascota 3D que reemplaza el cursor de Windows",
   "main": "src/main.js",
   "scripts": {
     "start": "electron .",
@@ -17,10 +17,10 @@
     "electron": "^45.8.2",
     "electron-builder": "^26.18.0"
   },
-  "productName": "Gatito Cursor",
-  "author": "Gatito Cursor",
+  "productName": "Patitas Cursor",
+  "author": "Abbidev",
   "build": {
-    "appId": "gatito.cursor",
+    "appId": "abbidev.patitas-cursor",
     "npmRebuild": false,
     "directories": {
       "output": "dist",
@@ -50,8 +50,8 @@
       "oneClick": true,
       "perMachine": false,
       "include": "empaquetado/instalador.nsh",
-      "artifactName": "Instalar Gatito Cursor.${ext}",
-      "shortcutName": "Gatito Cursor",
+      "artifactName": "Instalar-Patitas-Cursor.${ext}",
+      "shortcutName": "Patitas Cursor",
       "language": "3082",
       "installerLanguages": [
         "es_ES"
