@@ -1,11 +1,11 @@
 // Reemplaza a src/preload.js solo para grabar: mouse falso y reloj propio, asi cada cuadro sale exacto
-let mouse = { x: 0, y: 0 }, antes = {}, configurar, girar, cuadros = [], esperas = [], ahora = 0, punto;
+let mouse = { x: 0, y: 0 }, antes = {}, configurar, girar, escribir, cuadros = [], esperas = [], ahora = 0, punto;
 const raf = window.requestAnimationFrame.bind(window), nacio = new WeakMap();
 window.requestAnimationFrame = (f) => cuadros.push(f);
 window.setTimeout = (f, ms = 0) => esperas.push({ f, en: ahora + ms });
 window.nativo = {
   posicion: () => ({ x: mouse.x, y: mouse.y }), botones: () => ({ izq: !!mouse.izq, der: !!mouse.der, medio: !!mouse.medio }),
-  listo() {}, alGirarRueda: (f) => { girar = f; }, alConfigurar: (f) => { configurar = f; },
+  listo() {}, alGirarRueda: (f) => { girar = f; }, alEscribir: (f) => { escribir = f; }, alConfigurar: (f) => { configurar = f; },
 };
 window.preparar = (c) => {
   document.documentElement.style.background = '#e6eef0 linear-gradient(#d3dee1 1px, transparent 1px) 0 -1px / 38px 38px';
@@ -15,7 +15,7 @@ window.preparar = (c) => {
   document.body.append(punto); configurar(c);
 };
 window.avanzar = (ms, m) => {
-  ahora = ms; mouse = m; if (m.rueda) girar(m.rueda);
+  ahora = ms; mouse = m; if (m.rueda) girar(m.rueda); if (m.tecla) escribir();
   punto.style.transform = `translate(${m.x}px, ${m.y}px)`;
   const c = cuadros; cuadros = []; c.forEach((f) => f(ms));
   esperas = esperas.filter((e) => e.en > ms || e.f());

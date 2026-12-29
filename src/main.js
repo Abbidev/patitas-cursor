@@ -9,11 +9,12 @@ const juego = require('./juego');
 const ATAJO = 'Control+Alt+G';
 const COLORES = { naranja: 'Naranja', gris: 'Gris', negro: 'Negro', atigrado: 'Atigrado', blanco: 'Blanco' };
 const DISENOS = { H: 'Gatito', D: 'Low-poly' };
+const PUNTEROS = { redondo: 'Redondo', flecha: 'Flecha', no: 'Ninguno' };
 const SONIDOS = { no: 'Sin sonido', bajo: 'Bajo', medio: 'Medio' };
 const TAMANOS = { 24: 'Chico', 34: 'Mediano', 48: 'Grande' };
 
-let config = { version: 2, diseno: 'H', color: 'naranja', tamano: 34, punto: true, sonido: 'bajo', textos: true, esconder: true };
-let ventanas = [], oculta, listas = new Set(), pausado = false, enJuego = false, escuchar = () => true, tray, guardian;
+let config = { version: 2, diseno: 'H', color: 'naranja', tamano: 34, puntero: 'redondo', borde: true, escribir: true, sonidoTeclas: true, sonido: 'bajo', textos: true, esconder: true };
+let ventanas = [], oculta, listas = new Set(), pausado = false, enJuego = false, escuchar = () => true, tray, guardian, panel, menuCorto;
 const quieto = () => pausado || enJuego; // no se dibuja ni se lee el mouse
 const rutaConfig = () => path.join(app.getPath('userData'), 'config.json');
 
@@ -26,6 +27,8 @@ function iniciar() {
     const guardada = JSON.parse(fs.readFileSync(rutaConfig(), 'utf8'));
     Object.assign(config, guardada);
     if (!guardada.version || !DISENOS[config.diseno]) config.diseno = 'H'; // de una version anterior: pasa al gato actual
+    if (guardada.punto === false && !guardada.puntero) config.puntero = 'no'; // antes era solo mostrar u ocultar el punto
+    delete config.punto; if (!PUNTEROS[config.puntero]) config.puntero = 'redondo';
     config.version = 2;
   } catch {}
   guardian = spawn(process.execPath, [path.join(__dirname, 'guardian.js')], {
@@ -39,15 +42,19 @@ function iniciar() {
   ipcMain.on('listo', (e) => { listas.add(e.sender.id); actualizarCursor(); });
   tray = new Tray(icono());
   tray.setToolTip('Patitas Cursor');
-  tray.on('click', () => tray.popUpContextMenu());
+  tray.on('click', alternarPanel);
+  tray.on('right-click', () => tray.popUpContextMenu(menuCorto));
+  ipcMain.on('cambiar', (_e, clave, valor) => {
+    if (LLAVES.includes(clave) ? typeof valor === 'boolean' : OPCIONES[clave]?.some(([v]) => v === valor)) cambiar(clave, valor);
+  });
+  ipcMain.on('pausar', alternarPausa); ipcMain.on('cerrar-panel', () => panel?.hide()); ipcMain.on('salir', () => app.quit());
   menu();
   globalShortcut.register(ATAJO, alternarPausa);
   crearVentanas();
   oculta = new BrowserWindow({ show: false, width: 1, height: 1 }); // solo recibe los avisos de la rueda
-  escuchar = escucharRueda(oculta, (n) => {
-    if (!quieto()) for (const v of ventanas) if (!v.isDestroyed()) v.webContents.send('rueda', n);
-  });
-  if (!escuchar(true)) console.error('No se pudo escuchar la rueda del mouse');
+  const avisar = (...m) => { if (!quieto()) for (const v of ventanas) if (!v.isDestroyed()) v.webContents.send(...m); };
+  escuchar = escucharRueda(oculta, (n) => avisar('rueda', n), () => avisar('tecla'));
+  if (!escuchar(true, config.escribir)) console.error('No se pudo escuchar la rueda del mouse');
 
   let espera;
   const rehacer = () => { clearTimeout(espera); espera = setTimeout(crearVentanas, 400); };
@@ -58,7 +65,7 @@ function iniciar() {
 
   juego.vigilar((si) => { enJuego = si; mostrar(); }, () => config.esconder && !pausado);
 
-  if (process.env.GATITO_PRUEBA && !app.isPackaged) require('../tools/prueba')({ ventanas, listas, guardian, juego }); // no va en el instalador
+  if (process.env.GATITO_PRUEBA && !app.isPackaged) require('../tools/prueba')({ ventanas, listas, guardian, juego, abrirPanel, elPanel: () => panel }); // no va en el instalador
 }
 
 // Una ventana transparente por monitor: cada uno puede tener otra escala.
@@ -90,7 +97,7 @@ const enviar = (v) => v.webContents.send('config', { ...config, pausado: quieto(
 // Solo se reemplaza el cursor si el gato ya se esta dibujando.
 function actualizarCursor() {
   const mostrarGato = !pausado && guardian && ventanas.length > 0 && listas.size >= ventanas.length;
-  if (mostrarGato) cursor.ocultar(config.punto); else cursor.restaurar();
+  if (mostrarGato) cursor.ocultar(config.puntero); else cursor.restaurar();
 }
 
 function alternarPausa() {
@@ -103,35 +110,55 @@ function alternarPausa() {
 // En un juego se esconde el gato pero no se toca el cursor de Windows, que igual no se ve
 function mostrar() {
   for (const v of ventanas) if (!v.isDestroyed()) { quieto() ? v.hide() : v.showInactive(); enviar(v); }
-  escuchar(!quieto());
+  escuchar(!quieto(), !quieto() && config.escribir);
 }
 
 function cambiar(clave, valor) {
   config[clave] = valor;
   fs.writeFileSync(rutaConfig(), JSON.stringify(config));
   ventanas.forEach(enviar);
-  if (clave === 'punto') actualizarCursor();
+  if (clave === 'puntero') actualizarCursor();
+  if (clave === 'escribir') escuchar(!quieto(), !quieto() && valor);
   menu();
 }
 
+// Click en el icono: panel de opciones. Click derecho: lo minimo, por si el panel no se puede usar.
 function menu() {
-  const opciones = (clave, mapa, conv = (x) => x) => Object.entries(mapa).map(([k, label]) => ({
-    label, type: 'radio', checked: config[clave] === conv(k), click: () => cambiar(clave, conv(k)),
-  }));
-  tray.setContextMenu(Menu.buildFromTemplate([
+  menuCorto = Menu.buildFromTemplate([
+    { label: 'Opciones', click: abrirPanel },
     { label: pausado ? 'Reanudar' : 'Pausar', accelerator: ATAJO, click: alternarPausa },
     { type: 'separator' },
-    { label: 'Diseño', submenu: opciones('diseno', DISENOS) },
-    { label: 'Color', submenu: opciones('color', COLORES) },
-    { label: 'Tamaño', submenu: opciones('tamano', TAMANOS, Number) },
-    { label: 'Sonidos', submenu: opciones('sonido', SONIDOS) },
-    { label: 'Rayitas al hacer click', type: 'checkbox', checked: config.textos, click: (i) => cambiar('textos', i.checked) },
-    { label: 'Esconder en juegos', type: 'checkbox', checked: config.esconder, click: (i) => cambiar('esconder', i.checked) },
-    { label: 'Mostrar punto guía', type: 'checkbox', checked: config.punto, click: (i) => cambiar('punto', i.checked) },
-    { type: 'separator' },
     { label: 'Salir', click: () => app.quit() },
-  ]));
+  ]);
+  if (panel && !panel.isDestroyed()) enviarPanel();
 }
+
+const lista = (mapa, conv = (x) => x) => Object.entries(mapa).map(([k, nombre]) => [conv(k), nombre]);
+const OPCIONES = { diseno: lista(DISENOS), color: lista(COLORES), tamano: lista(TAMANOS, Number), puntero: lista(PUNTEROS), sonido: lista(SONIDOS) };
+const LLAVES = ['borde', 'textos', 'escribir', 'sonidoTeclas', 'esconder'];
+const enviarPanel = () => panel.webContents.send('panel', { ...config, pausado }, OPCIONES);
+
+function crearPanel() {
+  panel = new BrowserWindow({
+    width: 392, height: 680, show: false, frame: false, transparent: true, resizable: false, maximizable: false, fullscreenable: false,
+    skipTaskbar: true, alwaysOnTop: true, title: 'Opciones de Patitas Cursor', icon: icono(),
+    webPreferences: { preload: path.join(__dirname, 'panel-preload.js') },
+  });
+  panel.on('blur', () => { panel.hide(); panel.cerradoEn = Date.now(); });
+  panel.webContents.on('console-message', (e) => { if (e.level === 'error') console.error('[panel]', e.message); });
+  panel.webContents.on('did-finish-load', enviarPanel);
+  return panel.loadFile(path.join(__dirname, 'panel.html'));
+}
+
+async function abrirPanel() {
+  if (!panel || panel.isDestroyed()) await crearPanel();
+  const b = tray.getBounds(), a = screen.getDisplayNearestPoint(b).workArea, alto = Math.min(680, a.height - 16), ancho = 392;
+  const entre = (v, min, max) => Math.round(Math.max(min, Math.min(max, v)));
+  panel.setBounds({ width: ancho, height: alto, x: entre(b.x + b.width / 2 - ancho / 2, a.x + 8, a.x + a.width - ancho - 8), y: entre(b.y - alto - 8, a.y + 8, a.y + a.height - alto - 8) });
+  enviarPanel(); panel.show(); panel.focus();
+}
+// Al tocar el icono con el panel abierto, Windows primero le saca el foco y lo esconde: ese click no lo vuelve a abrir
+const alternarPanel = () => { if (panel?.isVisible()) panel.hide(); else if (Date.now() - (panel?.cerradoEn ?? 0) > 300) abrirPanel(); };
 
 const icono = () => nativeImage.createFromPath(path.join(__dirname, 'icono.png')).resize({ width: 32, height: 32, quality: 'best' });
 

@@ -12,6 +12,7 @@ const VIDEOS = {
   seguir: { tamano: 58, ancho: 720, alto: 340, desde: 6, hasta: 12, mouse: (t) => { const a = V * t / 6; return { x: 360 + 250 * Math.sin(a), y: 180 + 85 * Math.sin(2 * a) }; } },
   click: { ancho: 350, alto: 260, desde: 1, hasta: 4, mouse: (t) => ({ x: 195, y: 185, izq: t > 1.3 && t < 1.4, der: t > 2.2 && t < 2.3, medio: t > 3.1 && t < 3.2 }), entrada: [150, 60] },
   rueda: { ancho: 350, alto: 260, desde: 1, hasta: 3.4, mouse: (t) => ({ x: 195, y: 185, rueda: Math.abs(t - 1.3) < 0.005 || Math.abs(t - 1.5) < 0.005 ? 1 : 0 }), entrada: [150, 60] },
+  teclado: { ancho: 350, alto: 260, desde: 1, hasta: 4.6, mouse: (t) => ({ x: 195, y: 185, tecla: t > 1.2 && t < 3 && Math.round(t * 50) % 6 === 0 }), entrada: [150, 60] },
 };
 const FOTOS = {
   sentado: { hasta: 2.6, mouse: quieto(140, 150) },
@@ -24,7 +25,7 @@ async function abrir(ancho, alto, cfg = {}) {
   const w = new BrowserWindow({ show: false, width: ancho, height: alto, useContentSize: true, frame: false, webPreferences: { offscreen: true, contextIsolation: false, sandbox: false, preload: path.join(__dirname, 'imagenes-preload.js') } });
   w.webContents.on('console-message', (e) => { if (e.level === 'error') console.error(e.message.slice(0, 800)); });
   await w.loadFile(path.join(__dirname, '..', 'src', 'index.html'));
-  await w.webContents.executeJavaScript(`preparar(${JSON.stringify({ version: 2, diseno: 'H', color: 'naranja', tamano: 76, punto: true, sonido: 'no', textos: true, pausado: false, pantalla: { x: 0, y: 0, escala: 1, ancho, alto }, ...cfg })})`);
+  await w.webContents.executeJavaScript(`preparar(${JSON.stringify({ version: 2, diseno: 'H', color: 'naranja', tamano: 76, punto: true, borde: true, escribir: true, sonido: 'no', textos: true, pausado: false, pantalla: { x: 0, y: 0, escala: 1, ancho, alto }, ...cfg })})`);
   return w;
 }
 const avanzar = (w, ms, m) => w.webContents.executeJavaScript(`avanzar(${ms}, ${JSON.stringify(m)})`);

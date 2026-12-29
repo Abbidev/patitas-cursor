@@ -14,32 +14,52 @@ const SPI_SETCURSORS = 0x57;
 // flecha, texto, espera, cruz, flecha arriba, redimensionar x5, prohibido, mano, cargando, ayuda
 const IDS = [32512, 32513, 32514, 32515, 32516, 32642, 32643, 32644, 32645, 32646, 32648, 32649, 32650, 32651];
 
-// Archivo .cur de 32x32 con un punto rosa en el centro, o vacio.
-function crearCur(conPunto) {
-  const N = 32, pix = N * N * 4, mask = N * 4;
-  const b = Buffer.alloc(22 + 40 + pix + mask);
-  b.writeUInt16LE(2, 2); b.writeUInt16LE(1, 4);
-  b[6] = N; b[7] = N;
-  b.writeUInt16LE(16, 10); b.writeUInt16LE(16, 12);
-  b.writeUInt32LE(40 + pix + mask, 14); b.writeUInt32LE(22, 18);
-  b.writeUInt32LE(40, 22); b.writeInt32LE(N, 26); b.writeInt32LE(N * 2, 30);
-  b.writeUInt16LE(1, 34); b.writeUInt16LE(32, 36); b.writeUInt32LE(pix + mask, 42);
-  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
-    const d = Math.hypot(x - 16, y - 16);
-    const o = 62 + ((N - 1 - y) * N + x) * 4;
-    if (conPunto && d < 4.6) {
-      const [r, g, bl] = d < 3 ? [255, 92, 138] : [255, 255, 255];
-      b[o] = bl; b[o + 1] = g; b[o + 2] = r;
-      b[o + 3] = Math.round(255 * Math.min(1, 4.6 - d));
+// Los punteros, en una grilla de 32x32. Cada uno devuelve la distancia a su borde (negativa adentro) y donde hace click.
+const FLECHA = [[3, 3], [3, 22], [7.6, 17.8], [10.8, 25], [14.2, 23.5], [11, 16.4], [17, 16.2]];
+function aFlecha(x, y) {
+  let d = 1e9, dentro = false;
+  FLECHA.forEach(([ax, ay], i) => {
+    const [bx, by] = FLECHA[(i + 1) % FLECHA.length], ex = bx - ax, ey = by - ay;
+    const u = Math.max(0, Math.min(1, ((x - ax) * ex + (y - ay) * ey) / (ex * ex + ey * ey)));
+    d = Math.min(d, Math.hypot(x - ax - ex * u, y - ay - ey * u));
+    if (ay > y !== by > y && x < ax + ex * (y - ay) / ey) dentro = !dentro;
+  });
+  return dentro ? -d : d;
+}
+const ROSA = [255, 92, 138], BLANCO = [255, 255, 255];
+const PUNTEROS = {
+  redondo: { click: [16, 16], distancia: (x, y) => Math.hypot(x - 16, y - 16) - 5.2, dentro: ROSA, borde: BLANCO },
+  flecha: { click: [2, 2], distancia: aFlecha, dentro: BLANCO, borde: ROSA },
+  no: { click: [16, 16], distancia: () => 99, dentro: BLANCO, borde: BLANCO },
+};
+const BORDE = 2;
+
+// Archivo .cur con el dibujo en 32, 48 y 64 pixeles, para que se vea nitido con cualquier escala de pantalla.
+function crearCur(nombre) {
+  const p = PUNTEROS[nombre] ?? PUNTEROS.redondo, tams = [32, 48, 64];
+  const cab = Buffer.alloc(6 + 16 * tams.length), partes = [cab];
+  cab.writeUInt16LE(2, 2); cab.writeUInt16LE(tams.length, 4);
+  let desde = cab.length;
+  tams.forEach((N, n) => {
+    const pix = N * N * 4, mask = Math.ceil(N / 32) * 4 * N, b = Buffer.alloc(40 + pix + mask), e = 6 + 16 * n, k = N / 32;
+    cab[e] = cab[e + 1] = N;
+    cab.writeUInt16LE(Math.round(p.click[0] * k), e + 4); cab.writeUInt16LE(Math.round(p.click[1] * k), e + 6);
+    cab.writeUInt32LE(b.length, e + 8); cab.writeUInt32LE(desde, e + 12); desde += b.length;
+    b.writeUInt32LE(40, 0); b.writeInt32LE(N, 4); b.writeInt32LE(N * 2, 8);
+    b.writeUInt16LE(1, 12); b.writeUInt16LE(32, 14); b.writeUInt32LE(pix + mask, 20);
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      const d = p.distancia((x + 0.5) / k, (y + 0.5) / k) * k, o = 40 + ((N - 1 - y) * N + x) * 4;
+      const alfa = Math.max(0, Math.min(1, BORDE * k - d + 0.5)), m = Math.max(0, Math.min(1, d + 0.5)); // m: 0 adentro, 1 en el borde
+      if (alfa) { for (let c = 0; c < 3; c++) b[o + 2 - c] = p.dentro[c] + (p.borde[c] - p.dentro[c]) * m; b[o + 3] = Math.round(255 * alfa); }
     }
-  }
-  b.fill(0xff, 62 + pix);
-  return b;
+    b.fill(0xff, 40 + pix); partes.push(b);
+  });
+  return Buffer.concat(partes);
 }
 
-function ocultar(conPunto) {
-  const ruta = path.join(os.tmpdir(), `gatito-${conPunto ? 'punto' : 'vacio'}.cur`);
-  fs.writeFileSync(ruta, crearCur(conPunto));
+function ocultar(puntero) {
+  const ruta = path.join(os.tmpdir(), `patitas-${puntero}.cur`);
+  fs.writeFileSync(ruta, crearCur(puntero));
   let ok = true;
   for (const id of IDS) {
     const c = LoadCursorFromFileW(ruta); // SetSystemCursor destruye el handle: uno por id
@@ -50,4 +70,4 @@ function ocultar(conPunto) {
 
 const restaurar = () => SystemParametersInfoW(SPI_SETCURSORS, 0, null, 0);
 
-module.exports = { ocultar, restaurar };
+module.exports = { ocultar, restaurar, crearCur };

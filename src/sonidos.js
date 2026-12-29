@@ -27,6 +27,7 @@ export const EFECTOS = {
   golpeDoble(c, s) { tono(c, s, { de: 170, a: 50, dur: 0.17, vol: 0.6 }); ruido(c, s, { frec: 500, dur: 0.08, vol: 0.5 }); },
   rodar(c, s) { for (let i = 0; i < 4; i++) ruido(c, s, { frec: 420 + i * 60, dur: 0.12, vol: 0.3 - i * 0.05, cuando: i * 0.09 }); },
   mareo(c, s) { tono(c, s, { tipo: 'triangle', de: 760, a: 230, dur: 1.2, vol: 0.2, vibrato: 45 }); },
+  tecla(c, s) { const v = 0.85 + Math.random() * 0.3; ruido(c, s, { frec: 2300 * v, dur: 0.018, vol: 0.16, q: 1.5 }); tono(c, s, { de: 520 * v, a: 300, dur: 0.025, vol: 0.05 }); },
   dormir(c, s) { for (let i = 0; i < 30; i++) ruido(c, s, { frec: 130, dur: 0.045, vol: 0.5 * Math.sin((i + 1) / 31 * Math.PI), cuando: i * 0.045 }); },
   despertar(c, s) { tono(c, s, { tipo: 'triangle', de: 420, a: 760, dur: 0.16, vol: 0.16 }); },
 };

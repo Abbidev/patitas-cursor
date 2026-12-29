@@ -1,7 +1,7 @@
 const { app, BrowserWindow, screen } = require('electron');
 const fs = require('fs'), path = require('path');
 // GATITO_PRUEBA=<carpeta>: arranca, guarda solo lo que dibuja la app (no la pantalla) y sale.
-module.exports = function prueba({ ventanas, listas, guardian, juego }) {
+module.exports = function prueba({ ventanas, listas, guardian, juego, abrirPanel, elPanel }) {
   setTimeout(async () => {
     console.log('ventanas', ventanas.length, 'listas', listas.size, 'guardian', !!guardian, 'mouse', screen.getCursorScreenPoint());
     for (const [i, v] of ventanas.entries()) {
@@ -25,6 +25,23 @@ module.exports = function prueba({ ventanas, listas, guardian, juego }) {
       console.log('despues', JSON.stringify(await v.webContents.executeJavaScript('window.diagnostico()')));
       console.log(JSON.stringify(v.pantalla), JSON.stringify(v.getBounds()), JSON.stringify(r));
     }
+    // Panel de opciones: se abre, se dibuja y los cambios llegan al gato y al archivo
+    { const espera = (ms) => new Promise((r) => setTimeout(r, ms)), p = () => elPanel(), js = (c) => p().webContents.executeJavaScript(c);
+      const leer = () => JSON.parse(fs.readFileSync(path.join(app.getPath('userData'), 'config.json'), 'utf8'));
+      await abrirPanel(); await espera(900);
+      fs.writeFileSync(path.join(process.env.GATITO_PRUEBA, 'panel.png'), (await p().webContents.capturePage()).toPNG());
+      const tocar = (clave, i) => js(`document.querySelector('[data-clave=${clave}]').children[${i}].click()`);
+      await tocar('color', 1); await tocar('puntero', 1); await tocar('diseno', 1); await js("document.querySelectorAll('#llaves input')[0].click()"); await espera(500);
+      console.log('panel: guardo', JSON.stringify(leer()));
+      await js("document.querySelector('.cuerpo').scrollTop = 9999"); await espera(300);
+      fs.writeFileSync(path.join(process.env.GATITO_PRUEBA, 'panel2.png'), (await p().webContents.capturePage()).toPNG());
+      await js("panel.cambiar('color', 'inventado'); panel.cambiar('version', 9)"); await espera(200); console.log('panel: invalido ignorado', leer().color, leer().version);
+      await js("document.querySelector('#cerrar').click()"); await espera(200); console.log('panel: cerrado', !p().isVisible()); }
+    // Teclado: dos pulsaciones de F24 (no hace nada en Windows) y el gato escribe
+    { const k = require('koffi').load('user32.dll').func('void __stdcall keybd_event(uint8_t vk, uint8_t scan, uint32_t f, uintptr_t e)'), espera = (ms) => new Promise((r) => setTimeout(r, ms));
+      const ver = async (n) => console.log(n, (await Promise.all(ventanas.map((v) => v.webContents.executeJavaScript('window.diagnostico().teclear')))).join(' '));
+      await ver('teclear antes'); for (let i = 0; i < 6; i++) { k(135, 0, 0, 0); k(135, 0, 2, 0); await espera(120); }
+      await ver('teclear escribiendo'); await espera(2200); await ver('teclear despues'); }
     // Juego de mentira: ventana casi invisible en pantalla completa que oculta el cursor
     const ver = (n) => console.log(n, 'visibles', ventanas.filter((v) => v.isVisible()).length, 'cursorOculto', juego.cursorOculto(), 'completa', juego.pantallaCompleta());
     const espera = (ms) => new Promise((r) => setTimeout(r, ms)), d = screen.getDisplayNearestPoint(screen.getCursorScreenPoint());
