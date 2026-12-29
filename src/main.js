@@ -14,7 +14,7 @@ const SONIDOS = { no: 'Sin sonido', bajo: 'Bajo', medio: 'Medio' };
 const TAMANOS = { 24: 'Chico', 34: 'Mediano', 48: 'Grande' };
 
 let config = { version: 2, diseno: 'H', color: 'naranja', tamano: 34, puntero: 'redondo', borde: true, escribir: true, sonidoTeclas: true, sonido: 'bajo', textos: true, esconder: true };
-let ventanas = [], oculta, listas = new Set(), pausado = false, enJuego = false, escuchar = () => true, tray, guardian, panel, menuCorto;
+let ventanas = [], oculta, listas = new Set(), pausado = false, enJuego = false, punteroReal = false, escuchar = () => true, tray, guardian, panel, menuCorto;
 const quieto = () => pausado || enJuego; // no se dibuja ni se lee el mouse
 const rutaConfig = () => path.join(app.getPath('userData'), 'config.json');
 
@@ -63,6 +63,8 @@ function iniciar() {
   // La barra de tareas tambien es "siempre visible" y puede quedar arriba
   setInterval(() => { if (!quieto()) for (const v of ventanas) if (!v.isDestroyed()) v.moveTop(); }, 1000);
 
+  // El puntero lo dibuja la app, debajo del gato. Donde no llega, se muestra el de Windows
+  juego.vigilar((si) => { punteroReal = si; actualizarCursor(); ventanas.forEach(enviar); }, () => !pausado, juego.fueraDeAlcance, 60);
   juego.vigilar((si) => { enJuego = si; mostrar(); }, () => config.esconder && !pausado);
 
   if (process.env.GATITO_PRUEBA && !app.isPackaged) require('../tools/prueba')({ ventanas, listas, guardian, juego, abrirPanel, elPanel: () => panel }); // no va en el instalador
@@ -92,12 +94,12 @@ function crearVentanas() {
   });
 }
 
-const enviar = (v) => v.webContents.send('config', { ...config, pausado: quieto(), pantalla: v.pantalla });
+const enviar = (v) => { if (!v.isDestroyed()) v.webContents.send('config', { ...config, pausado: quieto(), punteroReal, pantalla: v.pantalla }); };
 
 // Solo se reemplaza el cursor si el gato ya se esta dibujando.
 function actualizarCursor() {
   const mostrarGato = !pausado && guardian && ventanas.length > 0 && listas.size >= ventanas.length;
-  if (mostrarGato) cursor.ocultar(config.puntero); else cursor.restaurar();
+  if (mostrarGato) cursor.ocultar(punteroReal ? config.puntero : 'no'); else cursor.restaurar();
 }
 
 function alternarPausa() {

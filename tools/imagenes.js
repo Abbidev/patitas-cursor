@@ -25,7 +25,7 @@ async function abrir(ancho, alto, cfg = {}) {
   const w = new BrowserWindow({ show: false, width: ancho, height: alto, useContentSize: true, frame: false, webPreferences: { offscreen: true, contextIsolation: false, sandbox: false, preload: path.join(__dirname, 'imagenes-preload.js') } });
   w.webContents.on('console-message', (e) => { if (e.level === 'error') console.error(e.message.slice(0, 800)); });
   await w.loadFile(path.join(__dirname, '..', 'src', 'index.html'));
-  await w.webContents.executeJavaScript(`preparar(${JSON.stringify({ version: 2, diseno: 'H', color: 'naranja', tamano: 76, punto: true, borde: true, escribir: true, sonido: 'no', textos: true, pausado: false, pantalla: { x: 0, y: 0, escala: 1, ancho, alto }, ...cfg })})`);
+  await w.webContents.executeJavaScript(`preparar(${JSON.stringify({ version: 2, diseno: 'H', color: 'naranja', tamano: 76, puntero: 'redondo', borde: true, escribir: true, sonido: 'no', textos: true, pausado: false, pantalla: { x: 0, y: 0, escala: 1, ancho, alto }, ...cfg })})`);
   return w;
 }
 const avanzar = (w, ms, m) => w.webContents.executeJavaScript(`avanzar(${ms}, ${JSON.stringify(m)})`);
@@ -57,7 +57,7 @@ app.whenReady().then(async () => {
   }
   // Cada gato de la lamina es la app con otra configuracion
   for (const [archivo, diseno] of [['gatito', 'H'], ['low-poly', 'D']]) for (const [i, color] of ['naranja', 'gris', 'negro', 'atigrado', 'blanco'].entries()) {
-    const w = await abrir(180, 200, { diseno, color, punto: false, tamano: 62 });
+    const w = await abrir(180, 200, { diseno, color, puntero: 'no', tamano: 62 });
     for (let ms = 0; ms < 900; ms += PASO) await avanzar(w, ms + PASO, { x: 75 + 30 * tramo(ms, 0, 500), y: 60 + 88 * tramo(ms, 0, 500) });
     fs.writeFileSync(path.join(tmp, `${archivo}-${i}.png`), await foto(w)); w.destroy();
   }

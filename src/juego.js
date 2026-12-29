@@ -27,6 +27,24 @@ function pantallaCompleta() {
   return r.izq <= p.izq && r.arr <= p.arr && r.der >= p.der && r.aba >= p.aba;
 }
 
+// La app no puede dibujar encima de esto: el menu Inicio y similares (estan en una capa superior de Windows) y la pantalla completa
+const WindowFromPoint = user32.func('intptr_t __stdcall WindowFromPoint(PT_J p)');
+const GetAncestor = user32.func('intptr_t __stdcall GetAncestor(intptr_t h, uint32_t f)');
+const GetCursorPos = user32.func('GetCursorPos', 'bool', [koffi.out(koffi.pointer('PT_J'))]);
+const GetClassNameW = user32.func('int __stdcall GetClassNameW(intptr_t h, _Out_ uint16_t* s, int n)');
+let GetWindowBand = null; // no figura en la documentacion de Windows: si algun dia falta, se sigue sin ella
+try { GetWindowBand = user32.func('bool __stdcall GetWindowBand(intptr_t h, _Out_ uint32_t* capa)'); } catch {}
+const ESCRITORIO = ['Progman', 'WorkerW'];
+function clase(h) { const b = new Uint16Array(64), n = GetClassNameW(h, b, 64); return String.fromCharCode(...b.subarray(0, n)); }
+function fueraDeAlcance() {
+  const p = {}, capa = [0];
+  if (GetWindowBand && GetCursorPos(p)) {
+    const h = GetAncestor(WindowFromPoint(p), 2);
+    if (h && GetWindowBand(h, capa) && capa[0] > 1) return true;
+  }
+  return pantallaCompleta() && !ESCRITORIO.includes(clase(GetForegroundWindow()));
+}
+
 const enJuego = () => cursorOculto() && pantallaCompleta();
 // Cambia recien cuando la situacion se mantiene un momento, para que no titile. Se esconde rapido y vuelve rapido.
 function vigilar(alCambiar, activo, consultar = enJuego, cada = 120) {
@@ -37,4 +55,4 @@ function vigilar(alCambiar, activo, consultar = enJuego, cada = 120) {
     if (veces >= 2) { estado = ahora; veces = 0; alCambiar(estado); }
   }, cada);
 }
-module.exports = { vigilar, enJuego, cursorOculto, pantallaCompleta };
+module.exports = { vigilar, fueraDeAlcance, enJuego, cursorOculto, pantallaCompleta };

@@ -43,7 +43,7 @@ module.exports = function prueba({ ventanas, listas, guardian, juego, abrirPanel
       await ver('teclear antes'); for (let i = 0; i < 6; i++) { k(135, 0, 0, 0); k(135, 0, 2, 0); await espera(120); }
       await ver('teclear escribiendo'); await espera(2200); await ver('teclear despues'); }
     // Juego de mentira: ventana casi invisible en pantalla completa que oculta el cursor
-    const ver = (n) => console.log(n, 'visibles', ventanas.filter((v) => v.isVisible()).length, 'cursorOculto', juego.cursorOculto(), 'completa', juego.pantallaCompleta());
+    const ver = (n) => console.log(n, 'visibles', ventanas.filter((v) => v.isVisible()).length, 'cursorOculto', juego.cursorOculto(), 'completa', juego.pantallaCompleta(), 'puntero de Windows', juego.fueraDeAlcance());
     const espera = (ms) => new Promise((r) => setTimeout(r, ms)), d = screen.getDisplayNearestPoint(screen.getCursorScreenPoint());
     ver('antes');
     const g = new BrowserWindow({ ...d.bounds, frame: false, fullscreen: true, opacity: 0.02, skipTaskbar: true });

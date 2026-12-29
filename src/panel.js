@@ -2,11 +2,12 @@
 import { crearEscena } from './escena.js';
 import { crearPasos } from './pasos.js';
 import { DURACION_GOLPE } from './tiempos.js';
+import { PUNTEROS } from './punteros.js';
 
 const COLORES = { naranja: '#f0ac70', gris: '#a6abb5', negro: '#5d5962', atigrado: '#c8ab88', blanco: '#fdf6ec' };
 const DIBUJOS = {
-  redondo: '<circle cx="14" cy="14" r="7" fill="#ff5c8a" stroke="#fff" stroke-width="2.5"/><circle cx="14" cy="14" r="8.7" fill="none" stroke="#2a1815" stroke-opacity=".25"/>',
-  flecha: '<path d="M7 4v17l4.2-3.8 2.9 6.6 3.2-1.4-2.9-6.4 5.7-.2z" fill="#fff" stroke="#ff5c8a" stroke-width="2" stroke-linejoin="round"/>',
+  redondo: `<g transform="translate(14 14)"><circle r="7.6" fill="none" stroke="#2a1815" stroke-opacity=".25"/>${PUNTEROS.redondo}</g>`,
+  flecha: `<g transform="translate(6 2)">${PUNTEROS.flecha}</g>`,
   no: '<circle cx="14" cy="14" r="8" fill="none" stroke="#7d655d" stroke-width="2"/><path d="M8.5 19.5l11-11" stroke="#7d655d" stroke-width="2"/>',
 };
 const LLAVES = [

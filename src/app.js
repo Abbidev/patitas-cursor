@@ -2,8 +2,10 @@ import { crearEscena, INCLINACION, MITAD } from './escena.js';
 import { crearMovimiento, crearMareo, crearBolita } from './movimiento.js';
 import { crearPasos } from './pasos.js';
 import { crearSonidos } from './sonidos.js';
+import { PUNTEROS } from './punteros.js';
 import { IMPACTO, DURACION_GOLPE } from './tiempos.js';
 
+const puntero = document.getElementById('puntero');
 const caja = document.getElementById('gato'), zzz = document.getElementById('zzz');
 const escena = crearEscena(caja.querySelector('canvas')), { medir, dibujar } = escena;
 const SEN = Math.sin(INCLINACION);
@@ -26,6 +28,7 @@ nativo.alConfigurar((c) => {
   lado = Math.round(unidad * MITAD * 2);
   medir(lado); escena.elegir(c.diseno); escena.gato.pintar(c.color); sonidos.volumen(c.sonido);
   escena.borde(c.borde ? unidad * 0.1 : 0);
+  puntero.innerHTML = c.punteroReal ? '' : PUNTEROS[c.puntero]; // si Windows muestra el suyo, no se dibuja otro
 });
 nativo.alGirarRueda((n) => {
   if (!previo || golpe) return;
@@ -70,6 +73,8 @@ function cuadro(ms) {
   const p = cfg.pausado ? null : falsa ?? nativo.posicion(), s = cfg.pantalla;
   const x = p && (p.x - s.x) / s.escala, y = p && (p.y - s.y) / s.escala;
   const dentro = p && x >= 0 && y >= 0 && x < s.ancho && y < s.alto;
+  puntero.style.visibility = dentro ? 'visible' : 'hidden';
+  if (dentro) puntero.style.transform = `translate(${x}px, ${y}px)`;
   caja.style.visibility = dentro ? 'visible' : 'hidden';
   if (!listo) { dibujar(); listo = true; nativo.listo(); }
   if (!dentro) { previo = abajo = golpe = null; bolita.cortar(); ultimaAccion = t; return; }
@@ -153,6 +158,6 @@ function cuadro(ms) {
   estado = { x, y, rumbo: m.rumbo, sentar, dormir, bola, mareo, teclear, enAire: marcha.enAire };
 }
 requestAnimationFrame(cuadro);
-window.diagnostico = () => ({ ...estado, visible: caja.style.visibility, lado });
+window.diagnostico = () => ({ ...estado, puntero: puntero.childElementCount, visible: caja.style.visibility, lado });
 window.simular = golpear;
 window.simularMouse = (x, y) => { const s = cfg.pantalla; falsa = { x: s.x + x * s.escala, y: s.y + y * s.escala }; };
