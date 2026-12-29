@@ -1,4 +1,4 @@
-// Piezas modeladas en Blender (blender/vestidor.py): el vestidor, los cosmeticos y los objetos de las siestas.
+// Piezas modeladas en Blender (blender/vestidor.py): el probador, los cosmeticos y los objetos de las siestas.
 import * as THREE from 'three';
 import datos from './vestidor-datos.js';
 
@@ -32,12 +32,24 @@ export function crearPieza(nombre, linea = 0.018) {
   for (const m of grupo.children) m.frustumCulled = false;
   return grupo;
 }
-// Pieza con dos poses: devuelve tambien como pasar de una (0) a la otra (1)
-export function crearMovil(nombre, linea) {
-  const objeto = crearPieza(nombre, linea), g = geometria(nombre), p = g.attributes.position, n = g.attributes.normal;
-  const a = p.array.slice(), b = puntos(datos[nombre].pos2), na = n.array.slice(), nb = normales(datos[nombre].nor2);
-  return { objeto, poner(k) {
-    for (let i = 0; i < a.length; i++) { p.array[i] = a[i] + (b[i] - a[i]) * k; n.array[i] = na[i] + (nb[i] - na[i]) * k; }
+// Pieza lisa, sin linea oscura: el color se le pone despues, segun el tema
+export function crearLisa(nombre) {
+  const m = new THREE.Mesh(geometria(nombre), new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }));
+  return { objeto: m, pintar(color) { m.material.color.set(color).multiplyScalar(0.8); } }; // las luces suman mas de 1
+}
+// Cortina redonda: abierta rodea la parte de atras; para cerrarla se estira el angulo hasta que las puntas se juntan adelante
+const ABIERTA = 0.57 * Math.PI; // hasta donde llega cada punta, medido desde atras (MEDIA en blender/vestidor.py)
+export function crearCortina(nombre) {
+  const lisa = crearLisa(nombre), { position: p, normal: n } = lisa.objeto.geometry.attributes, a = p.array.slice(), b = n.array.slice();
+  lisa.objeto.frustumCulled = false;
+  return { ...lisa, cerrar(k) { // 0 abierta, 1 cerrada
+    const s = 1 + k * (Math.PI / ABIERTA - 1);
+    for (let i = 0; i < a.length; i += 3) {
+      const g = Math.atan2(a[i], -a[i + 2]), r = Math.hypot(a[i], a[i + 2]), sen = Math.sin(g), cos = Math.cos(g), sen2 = Math.sin(g * s), cos2 = Math.cos(g * s);
+      p.array[i] = r * sen2; p.array[i + 2] = -r * cos2;
+      const hacia = b[i] * sen - b[i + 2] * cos, lado = (b[i] * cos + b[i + 2] * sen) / s, l = Math.hypot(hacia, lado, b[i + 1]) || 1; // al estirarse, los pliegues se aplanan
+      n.array[i] = (hacia * sen2 + lado * cos2) / l; n.array[i + 1] = b[i + 1] / l; n.array[i + 2] = (lado * sen2 - hacia * cos2) / l;
+    }
     p.needsUpdate = n.needsUpdate = true;
   } };
 }

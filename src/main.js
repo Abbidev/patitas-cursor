@@ -1,4 +1,4 @@
-const { app, BrowserWindow, Tray, Menu, nativeImage, screen, ipcMain, globalShortcut, powerMonitor } = require('electron');
+const { app, BrowserWindow, Tray, Menu, nativeImage, screen, ipcMain, globalShortcut, powerMonitor, nativeTheme } = require('electron');
 const { spawn } = require('child_process');
 const fs = require('fs');
 const path = require('path');
@@ -10,11 +10,12 @@ const ATAJO = 'Control+Alt+G';
 const COLORES = { naranja: 'Naranja', gris: 'Gris', negro: 'Negro', atigrado: 'Atigrado', blanco: 'Blanco' };
 const DISENOS = { H: 'Gatito', D: 'Low-poly' };
 const PUNTEROS = { redondo: 'Redondo', flecha: 'Flecha', no: 'Ninguno' };
-const SONIDOS = { no: 'Sin sonido', bajo: 'Bajo', medio: 'Medio' };
+const TEMAS = { sistema: 'Sistema', claro: 'Claro', oscuro: 'Oscuro' };
+const SONIDOS = { no: 'No', bajo: 'Bajo', medio: 'Medio' };
 const RANGOS = { tamano: [18, 60, 34, 1], tamanoPuntero: [0.4, 2, 1, 0.05] }; // minimo, maximo, normal y paso
 const CATALOGO = { cabeza: ['chef', 'dormir', 'corona'], mono: ['mono'], cara: ['anteojos'] }; // uno por lugar
 
-let config = { version: 2, diseno: 'H', color: 'naranja', tamano: 34, puntero: 'redondo', tamanoPuntero: 0.75, cosmeticos: {}, borde: true, escribir: true, sonidoTeclas: true, sonido: 'bajo', textos: true, esconder: true };
+let config = { version: 2, diseno: 'H', color: 'naranja', tamano: 34, puntero: 'redondo', tamanoPuntero: 0.75, cosmeticos: {}, borde: true, escribir: true, sonidoTeclas: true, sonido: 'bajo', textos: true, esconder: true, tema: 'sistema' };
 let ventanas = [], oculta, listas = new Set(), pausado = false, enJuego = false, punteroReal = false, escuchar = () => true, tray, guardian, panel, vestidor, capturado = false, menuCorto;
 const quieto = () => pausado || enJuego; // no se dibuja ni se lee el mouse
 const rutaConfig = () => path.join(app.getPath('userData'), 'config.json');
@@ -31,9 +32,10 @@ function iniciar() {
     if (guardada.punto === false && !guardada.puntero) config.puntero = 'no'; // antes era solo mostrar u ocultar el punto
     delete config.punto; if (!PUNTEROS[config.puntero]) config.puntero = 'redondo';
     for (const k in RANGOS) if (!enRango(k, config[k])) config[k] = RANGOS[k][2];
-    config.cosmeticos = limpiar(config.cosmeticos);
+    config.cosmeticos = limpiar(config.cosmeticos); if (!TEMAS[config.tema]) config.tema = 'sistema';
     config.version = 2;
   } catch {}
+  ponerTema();
   guardian = spawn(process.execPath, [path.join(__dirname, 'guardian.js')], {
     env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' },
     stdio: ['pipe', 'ignore', 'ignore'], detached: true, windowsHide: true,
@@ -133,9 +135,13 @@ function cambiar(clave, valor) {
   fs.writeFileSync(rutaConfig(), JSON.stringify(config));
   ventanas.forEach(enviar);
   if (clave === 'puntero' || (clave === 'tamanoPuntero' && punteroReal)) actualizarCursor();
+  if (clave === 'tema') ponerTema();
   if (clave === 'escribir') escuchar(!quieto(), !quieto() && valor);
   menu();
 }
+
+// Las ventanas siguen el tema con prefers-color-scheme (estilo.css): con 'system' cambian solas cuando cambia Windows
+function ponerTema() { nativeTheme.themeSource = { sistema: 'system', claro: 'light', oscuro: 'dark' }[config.tema]; }
 
 // Click en el icono: panel de opciones. Click derecho: lo minimo, por si el panel no se puede usar.
 function menu() {
@@ -151,15 +157,16 @@ function menu() {
 }
 
 const lista = (mapa, conv = (x) => x) => Object.entries(mapa).map(([k, nombre]) => [conv(k), nombre]);
-const OPCIONES = { diseno: lista(DISENOS), color: lista(COLORES), puntero: lista(PUNTEROS), sonido: lista(SONIDOS) };
+const OPCIONES = { diseno: lista(DISENOS), color: lista(COLORES), puntero: lista(PUNTEROS), sonido: lista(SONIDOS), tema: lista(TEMAS) };
 const LLAVES = ['borde', 'textos', 'escribir', 'sonidoTeclas', 'esconder'];
 const enviarPanel = () => panel.webContents.send('panel', { ...config, pausado }, OPCIONES, RANGOS);
 const enRango = (k, v) => typeof v === 'number' && v >= RANGOS[k][0] && v <= RANGOS[k][1];
 const limpiar = (c) => Object.fromEntries(Object.keys(CATALOGO).filter((k) => CATALOGO[k].includes(c?.[k])).map((k) => [k, c[k]]));
 
+const ANCHO_PANEL = 400, ALTO_PANEL = 796;
 function crearPanel() {
   panel = new BrowserWindow({
-    width: 392, height: 680, show: false, frame: false, transparent: true, resizable: false, maximizable: false, fullscreenable: false,
+    width: ANCHO_PANEL, height: ALTO_PANEL, show: false, frame: false, transparent: true, resizable: false, maximizable: false, fullscreenable: false,
     skipTaskbar: true, alwaysOnTop: true, title: 'Opciones de Patitas Cursor', icon: icono(),
     webPreferences: { preload: path.join(__dirname, 'panel-preload.js') },
   });
@@ -171,7 +178,7 @@ function crearPanel() {
 
 async function abrirPanel() {
   if (!panel || panel.isDestroyed()) await crearPanel();
-  const b = tray.getBounds(), a = screen.getDisplayNearestPoint(b).workArea, alto = Math.min(680, a.height - 16), ancho = 392;
+  const b = tray.getBounds(), a = screen.getDisplayNearestPoint(b).workArea, alto = Math.min(ALTO_PANEL, a.height - 16), ancho = ANCHO_PANEL;
   const entre = (v, min, max) => Math.round(Math.max(min, Math.min(max, v)));
   panel.setBounds({ width: ancho, height: alto, x: entre(b.x + b.width / 2 - ancho / 2, a.x + 8, a.x + a.width - ancho - 8), y: entre(b.y - alto - 8, a.y + 8, a.y + a.height - alto - 8) });
   enviarPanel(); panel.show(); panel.focus();

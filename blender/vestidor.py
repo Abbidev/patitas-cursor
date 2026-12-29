@@ -1,8 +1,7 @@
 # blender -b -P vestidor.py            modela el vestidor y los cosmeticos, y escribe ../src/vestidor-datos.js
-# blender -b -P vestidor.py -- foto    ademas saca fotos/vestidor.png
 # Medidas de la app: x (izquierda de la mascota), alto, frente. Los cosmeticos estan centrados en la cabeza del gatito (radios .515 .46 .46).
 import bpy, sys, os, math, json, base64, numpy as np
-AQUI = os.path.dirname(os.path.abspath(__file__)); FOTO = 'foto' in sys.argv
+AQUI = os.path.dirname(os.path.abspath(__file__))
 pi, sen, cos = np.pi, np.sin, np.cos
 for o in list(bpy.data.objects): bpy.data.objects.remove(o)
 hexa = lambda h: np.array([h >> 16 & 255, h >> 8 & 255, h & 255], float)
@@ -10,18 +9,17 @@ mez = lambda a, b, k: a + (b - a) * np.clip(k, 0, 1)[..., None] if np.ndim(k) el
 tr = lambda v, a, b: (lambda k: k * k * (3 - 2 * k))(np.clip((v - a) / (b - a), 0, 1))
 PIEZAS = {}
 
-def pieza(grupo, p, caras, color, p2=None, redondeo=0, suave=0):
-    """p: puntos (n,3). color: hexa o funcion(puntos) -> rgb. p2: segunda pose con los mismos puntos."""
+def pieza(grupo, p, caras, color, redondeo=0, suave=0):
+    """p: puntos (n,3). color: hexa o funcion(puntos) -> rgb."""
     n = f'{grupo}.{len(PIEZAS.get(grupo, []))}'
     m = bpy.data.meshes.new(n); m.from_pydata([(a, -c, b) for a, b, c in p], [], caras); m.update()
     o = bpy.data.objects.new(n, m); bpy.context.scene.collection.objects.link(o)
-    if p2 is None:
-        w = o.modifiers.new('unir', 'WELD'); w.merge_threshold = 1e-4
+    w = o.modifiers.new('unir', 'WELD'); w.merge_threshold = 1e-4
     if redondeo:
         b = o.modifiers.new('bisel', 'BEVEL'); b.width = redondeo; b.segments = 4; b.limit_method = 'ANGLE'
     if suave:
         s = o.modifiers.new('suave', 'SUBSURF'); s.levels = s.render_levels = suave
-    PIEZAS.setdefault(grupo, []).append((o, color, p2)); return o
+    PIEZAS.setdefault(grupo, []).append((o, color)); return o
 
 def grilla(f, nu, nv, cu=False, cv=False):
     """Superficie f(u, v) con u y v de 0 a 1. cu, cv: se cierra en esa direccion."""
@@ -66,53 +64,19 @@ def caja(c, t):
     return p, [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)]
 def poner(grupo, pc, color, **k): p, c = pc; return pieza(grupo, p, orientar(p, c), color, **k)
 
-ORO, CREMA, ROSA, FUCSIA, LILA = 0xffd675, 0xfffaf2, 0xffc3da, 0xf0368f, 0xd9c6f5
-# ---------- Escenario. El piso de la plataforma queda en alto 0
-poner('escenario', caja((0, -.11, 0), (2.95, .22, 2.45)), 0xffb3d0, redondeo=.09)
-poner('escenario', caja((0, -.27, 0), (3.15, .14, 2.65)), 0xc3a6ef, redondeo=.06)
-# Alfombra
-poner('escenario', torno([(0, .012), (.70, .012), (.71, .012), (.86, .010), (.90, 0), (.90, -.03)], 64, lambda a: 1 + .035 * np.abs(sen(8 * a))), lambda p: np.where((np.hypot(p[:, 0], p[:, 2]) > .74)[:, None], hexa(0xfff4fa), hexa(0x9fdccb)))
-# Fondo con la punta redondeada
-W, H, ZF, ZC = 1.22, 2.42, -1.0, .96
-poner('escenario', lamina(lambda u, v: (-cos(u * pi) * 1.24, v * 2.5 * (1 - np.abs(cos(u * pi)) ** 3.2 * .42), np.full_like(u, ZF)), 48, 24, .10),
-      lambda p: mez(hexa(0xd3bdf7), hexa(0xb5d8fb), p[:, 1] / 2.5))
-for x, y, r in ((-.78, 1.55, .11), (.80, 1.70, .13), (-.42, 2.02, .08), (.36, 2.08, .07), (-.95, .95, .07), (.98, 1.12, .08)):
-    a = np.arange(10) * pi / 5 + pi / 2; e = np.where(np.arange(10) % 2, .5, 1) * r
-    P = np.array([(x + cos(t) * k, y + sen(t) * k, z) for z in (ZF + .04, ZF + .09) for t, k in zip(a, e)])
-    poner('escenario', (P, [tuple(range(10)), tuple(range(19, 9, -1))] + [(i, (i + 1) % 10, 10 + (i + 1) % 10, 10 + i) for i in range(10)]), 0xfff3b8, redondeo=.012)
-# Marco
-for s in (-1, 1):
-    poner('escenario', tubo([(s * (W + .10), -.02, ZC), (s * (W + .10), 1.2, ZC), (s * (W + .10), H + .08, ZC)], [.062] * 3, 20, 12), CREMA)
-    poner('escenario', torno([(0, -.02), (.12, -.02), (.12, .05), (.08, .10), (0, .10)], 32, centro=(s * (W + .10), 0, ZC)), ORO, redondeo=.015)
-    poner('escenario', esfera((s * (W + .10), H + .17, ZC), .125, 28), ORO)
-poner('escenario', tubo([(-W - .1, H, ZC), (0, H, ZC), (W + .1, H, ZC)], [.05] * 3, 18, 8), CREMA)
-# Cenefa con ondas
-def cenefa(u, v):
-    n = 7; onda = np.abs(sen(pi * n * u)) ** .8
-    return (-W - .02 + 2 * (W + .02) * u, H + .07 - v * (.20 + .15 * onda), ZC + .09 + .045 * onda * (0.4 + v) + .02 * sen(v * pi))
-poner('escenario', lamina(cenefa, 141, 10, .035), lambda p: mez(hexa(0xff8fbf), hexa(0xffb3d3), (p[:, 2] - ZC - .08) / .06))
-
-# ---------- Cortina: dos hojas, cada una con su pose cerrada y abierta
-PL = 5.5
-def hoja(s, abierta):
-    def f(u, v):  # u: del costado al medio
-        fr = sen(2 * pi * PL * u + .6)
-        if not abierta:
-            a = .035 + .055 * v; x = W - u * (W + .03) + .10 * (1 - u) * v ** 2; z = ZC - .02 + a * fr
-            return s * x, H - .02 - v * (H - .055 + .035 * sen(2 * pi * PL * u - .9)), z
-        ancho = .46 - .27 * tr(v, .10, .60) + .20 * tr(v, .62, 1); corre = .16 * tr(v, .62, 1)
-        a = .06 + .015 * v; x = W + .02 + corre * .7 - u * ancho
-        return s * x, H - .02 - v * (H - .055 + .02 * fr), ZC - .02 + a * fr
+# ---------- Probador redondo. El piso queda en alto 0. Se modela sin color: lo pone la app segun el tema (src/estilo.css)
+poner('tarima', torno([(0, -.19), (1.50, -.19), (1.50, -.01), (0, -.01)], 128), 0xffffff, redondeo=.035)
+poner('alfombra', torno([(0, 0), (1.25, 0), (1.27, -.02)], 128), 0xffffff)
+poner('aro', torno([(1.32 + .038 * cos(t), 2.52 + .038 * sen(t)) for t in np.linspace(0, 2 * pi, 17)], 128), 0xffffff)
+# Cortina abierta: rodea la parte de atras. Para cerrarla la app estira el angulo hasta que las puntas se juntan adelante (src/piezas.js)
+PLIEGUES, MEDIA = 17, .57 * pi
+def tela(desde, hasta):
+    def f(u, v):  # u: de una punta a la otra. v: de arriba a abajo
+        h = desde + (hasta - desde) * v; a = MEDIA * (2 * u - 1); r = 1.32 + (.034 + .014 * h) * sen(2 * pi * PLIEGUES * u)
+        return r * sen(a), 2.50 - 2.47 * h, -r * cos(a)
     return f
-def color_cortina(u):  # mas oscuro en el fondo del pliegue
-    k = .5 + .5 * sen(2 * pi * PL * u + .6); return mez(hexa(0xc41c73), hexa(0xff62ab), k ** .8)
-NU, NV = 90, 18
-for s, g in ((1, 'cortinaIzq'), (-1, 'cortinaDer')):
-    pc, c = lamina(hoja(s, False), NU, NV, .03); pa, _ = lamina(hoja(s, True), NU, NV, .03)
-    u = np.repeat(np.arange(NU) / (NU - 1), NV); col = color_cortina(np.concatenate([u, u]))
-    pieza(g, pc, orientar(pc, c), (lambda q: (lambda p: q))(col), p2=pa)
-    # Lazo que la sujeta abierta
-    poner(g.replace('cortina', 'lazo'), torno([(.115 + .028 * cos(t), .028 * sen(t) * 1.5) for t in np.linspace(0, 2 * pi, 14)], 32, centro=(s * (W - .075), H * .40, ZC - .01)), ORO)
+poner('telon', lamina(tela(0, .95), PLIEGUES * 20 + 1, 6, .016), 0xffffff)
+poner('ruedo', lamina(tela(.925, 1), PLIEGUES * 20 + 1, 3, .034), 0xffffff)
 
 # ---------- Cosmeticos
 # Gorro de chef
@@ -162,22 +126,16 @@ p, c = esfera((0, 0, 0), 1, 56, almohada); poner('almohada', (p, c), lambda p: m
 # ---------- Exportar
 b64 = lambda q: base64.b64encode(q.tobytes()).decode(); ESC = 4; datos = {}; dg = bpy.context.evaluated_depsgraph_get(); total = 0
 for g, lista in PIEZAS.items():
-    P, N, C, T, P2, N2 = [], [], [], [], [], []; base = 0
-    for o, color, p2 in lista:
+    P, N, C, T = [], [], [], []; base = 0
+    for o, color in lista:
         def leer(o):
             m = o.evaluated_get(dg).to_mesh(); m.calc_loop_triangles(); n = len(m.vertices); a = np.empty(n * 3, np.float32); b = np.empty(n * 3, np.float32); t = np.empty(len(m.loop_triangles) * 3, np.int32)
             m.vertices.foreach_get('co', a); m.vertex_normals.foreach_get('vector', b); m.loop_triangles.foreach_get('vertices', t)
             e = lambda q: q.reshape(-1, 3)[:, [0, 2, 1]] * [1, 1, -1]; return e(a), e(b), t
         p, n, t = leer(o); col = color(p) if callable(color) else np.tile(hexa(color), (len(p), 1))
         P.append(p); N.append(n); C.append(col); T.append(t + base); base += len(p)
-        if p2 is not None:
-            for v, q in zip(o.data.vertices, p2): v.co = (q[0], -q[2], q[1])
-            o.data.update(); o.update_tag(); dg.update(); a, b, _ = leer(o); P2.append(a); N2.append(b)
-            for v, q in zip(o.data.vertices, p): v.co = (q[0], -q[2], q[1])
-            o.data.update(); o.update_tag(); dg.update()
     q16 = lambda l: b64(np.round(np.vstack(l) / ESC * 32767).astype('<i2')); q8 = lambda l: b64(np.round(np.vstack(l) * 127).astype('i1'))
     datos[g] = dict(pos=q16(P), nor=q8(N), col=b64(np.round(np.clip(np.vstack(C), 0, 255)).astype('u1')), caras=b64(np.concatenate(T).astype('<u4')))
-    if P2: datos[g] |= dict(pos2=q16(P2), nor2=q8(N2))
     total += base; print(g, base)
 with open(os.path.join(AQUI, '..', 'src', 'vestidor-datos.js'), 'w', encoding='utf8') as h: h.write('// Generado por blender/vestidor.py. No editar a mano.\nexport default ' + json.dumps(datos) + ';\n')
 print('vertices', total)

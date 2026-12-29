@@ -1,4 +1,4 @@
-const { app, BrowserWindow, screen } = require('electron');
+const { app, BrowserWindow, screen, nativeTheme } = require('electron');
 const fs = require('fs'), path = require('path');
 // GATITO_PRUEBA=<carpeta>: arranca, guarda solo lo que dibuja la app (no la pantalla) y sale.
 module.exports = function prueba({ ventanas, listas, guardian, juego, abrirPanel, elPanel, abrirVestidor, elVestidor }) {
@@ -37,6 +37,11 @@ module.exports = function prueba({ ventanas, listas, guardian, juego, abrirPanel
       await js("document.querySelector('.cuerpo').scrollTop = 9999"); await espera(300);
       fs.writeFileSync(path.join(process.env.GATITO_PRUEBA, 'panel2.png'), (await p().webContents.capturePage()).toPNG());
       await js("panel.cambiar('color', 'inventado'); panel.cambiar('version', 9)"); await espera(200); console.log('panel: invalido ignorado', leer().color, leer().version);
+      for (const [i, n] of [[1, 'claro'], [2, 'oscuro'], [0, 'sistema']]) { // el tema llega a la ventana y queda guardado
+        await tocar('tema', i); await espera(300);
+        console.log('tema:', n, leer().tema, nativeTheme.themeSource, 'fondo', await js("getComputedStyle(document.documentElement).getPropertyValue('--fondo')"));
+        fs.writeFileSync(path.join(process.env.GATITO_PRUEBA, `panel-${n}.png`), (await p().webContents.capturePage()).toPNG());
+      }
       await js("document.querySelector('#cerrar').click()"); await espera(200); console.log('panel: cerrado', !p().isVisible()); }
     // Vestidor: la mascota entra, se cambia y vuelve; y si se cierra de golpe tambien vuelve
     { const espera = (ms) => new Promise((r) => setTimeout(r, ms)), js = (c) => elVestidor().webContents.executeJavaScript(c);

@@ -2,27 +2,21 @@
 import { crearEscena } from './escena.js';
 import { crearPasos } from './pasos.js';
 import { DURACION_GOLPE } from './tiempos.js';
-import { PUNTEROS } from './punteros.js';
 
 const COLORES = { naranja: '#f0ac70', gris: '#a6abb5', negro: '#5d5962', atigrado: '#c8ab88', blanco: '#fdf6ec' };
-const DIBUJOS = {
-  redondo: `<g transform="translate(14 14)"><circle r="7.6" fill="none" stroke="#2a1815" stroke-opacity=".25"/>${PUNTEROS.redondo}</g>`,
-  flecha: `<g transform="translate(6 2)">${PUNTEROS.flecha}</g>`,
-  no: '<circle cx="14" cy="14" r="8" fill="none" stroke="#7d655d" stroke-width="2"/><path d="M8.5 19.5l11-11" stroke="#7d655d" stroke-width="2"/>',
-};
 const LLAVES = [
-  ['borde', 'Borde blanco', 'Para que se distinga sobre cualquier fondo'],
-  ['textos', 'Rayitas al hacer click', 'Las tres líneas donde golpea la pata'],
-  ['escribir', 'Escribir con vos', 'Saca su mini teclado cuando escribís. No sabe qué teclas apretás'],
-  ['sonidoTeclas', 'Sonido del mini teclado', 'Un ruidito suave en cada tecla'],
-  ['esconder', 'Esconder en juegos', 'Desaparece mientras jugás en pantalla completa'],
+  ['sonidoTeclas', 'Sonido del mini teclado'],
+  ['escribir', 'Escribir con vos', 'No sabe qué teclas apretás'],
+  ['textos', 'Rayitas al hacer click'],
+  ['borde', 'Borde blanco'],
+  ['esconder', 'Esconder en juegos'],
 ];
 const $ = (s) => document.querySelector(s), inputs = {};
 let cfg = null, golpe = null;
 
 for (const [clave, titulo, detalle] of LLAVES) {
-  const l = document.createElement('label'); l.className = 'fila';
-  l.innerHTML = `<span>${titulo}<small>${detalle}</small></span><input type="checkbox" role="switch">`;
+  const l = document.createElement('label'); l.className = 'fila llave';
+  l.innerHTML = `<span>${titulo}${detalle ? `<small>${detalle}</small>` : ''}</span><input type="checkbox" role="switch">`;
   inputs[clave] = l.lastChild; inputs[clave].onchange = (e) => panel.cambiar(clave, e.target.checked);
   $('#llaves').append(l);
 }
@@ -36,11 +30,11 @@ function armar(opciones, rangos) {
   for (const i of document.querySelectorAll('[data-rango]')) { const [min, max, normal, step] = rangos[i.dataset.rango]; Object.assign(i, { min, max, step, normal }); } // { clave: [[valor, nombre], ...] }
   for (const caja of document.querySelectorAll('[data-clave]')) {
     const { clave } = caja.dataset; caja.setAttribute('role', 'radiogroup');
-    caja.setAttribute('aria-label', clave === 'color' ? 'Color' : caja.parentElement.querySelector('h2').textContent);
+    caja.setAttribute('aria-label', caja.previousElementSibling.textContent);
     for (const [valor, nombre] of opciones[clave]) {
       const b = document.createElement('button'); b.setAttribute('role', 'radio'); b.valor = valor;
       if (clave === 'color') { b.style.background = COLORES[valor]; b.title = nombre; b.setAttribute('aria-label', nombre); }
-      else { b.textContent = nombre; if (clave === 'puntero') b.insertAdjacentHTML('afterbegin', `<svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true">${DIBUJOS[valor]}</svg>`); }
+      else b.textContent = nombre;
       b.onclick = () => { panel.cambiar(clave, valor); if (clave === 'color' || clave === 'diseno') golpe = { tipo: 'izq', t: 0 }; };
       caja.append(b);
     }
@@ -51,7 +45,7 @@ function armar(opciones, rangos) {
   }
 }
 
-const escena = crearEscena($('canvas')), pasos = crearPasos(); escena.medir(370);
+const escena = crearEscena($('canvas')), pasos = crearPasos(); escena.medir(300);
 panel.alConfigurar((c, opciones, rangos) => {
   if (!cfg) armar(opciones, rangos);
   const animar = !cfg; cfg = c;
@@ -62,7 +56,8 @@ panel.alConfigurar((c, opciones, rangos) => {
   for (const i of document.querySelectorAll('[data-rango]')) { i.value = c[i.dataset.rango]; medidor(i); }
   inputs.sonidoTeclas.disabled = !c.escribir || c.sonido === 'no';
   $('#pausar').textContent = c.pausado ? 'Reanudar' : 'Pausar'; $('.vista').classList.toggle('pausada', c.pausado);
-  escena.elegir(c.diseno); escena.gato.pintar(c.color); escena.vestir(c.cosmeticos); escena.borde(c.borde ? 7 : 0);
+  $('#nombre').textContent = opciones.diseno.find(([v]) => v === c.diseno)[1]; $('#estado').textContent = c.pausado ? 'En pausa' : 'Siguiendo tu mouse';
+  escena.elegir(c.diseno); escena.gato.pintar(c.color); escena.vestir(c.cosmeticos); escena.borde(c.borde ? 5 : 0);
   if (animar) requestAnimationFrame(cuadro);
 });
 $('#vestidor').onclick = () => panel.vestidor();

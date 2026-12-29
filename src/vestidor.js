@@ -1,40 +1,45 @@
-// El vestidor: plataforma con cortina y cosmeticos. La mascota entra al acercar el mouse y se queda quieta hasta el OK.
+// El vestidor: probador redondo con cortina y cosmeticos. La mascota entra al acercar el mouse y se queda quieta hasta el OK.
 import * as THREE from 'three';
 import { crearEscena } from './escena.js';
 import { crearPasos } from './pasos.js';
 import { crearSonidos } from './sonidos.js';
-import { crearPieza, crearMovil } from './piezas.js';
+import { crearPieza, crearLisa, crearCortina } from './piezas.js';
 
 const NOMBRES = { chef: 'Gorro de chef', dormir: 'Gorro de dormir', corona: 'Corona', mono: 'Moño', anteojos: 'Anteojos' };
 const SECCIONES = { todo: 'Todo', cabeza: 'Gorros', mono: 'Moños', cara: 'Anteojos' };
-const PASTELES = ['#ffe0c7', '#e2dbff', '#fff0b5', '#ffd6e6', '#cdeede', '#cfe7ff'];
 const ANCHO = 430, ALTO = 470, CX = ANCHO / 2, INCLINA = 0.36, MEDIO = 2.0; // MEDIO: unidades del centro al costado
 const $ = (s) => document.querySelector(s), limitar = (v, a, b) => Math.max(a, Math.min(b, v));
 const tramo = (v, a, b) => { const k = limitar((v - a) / (b - a), 0, 1); return k * k * (3 - 2 * k); };
 const rebote = (k) => 1 + 2.7 * (k - 1) ** 3 + 1.7 * (k - 1) ** 2; // de 0 a 1, pasandose de largo como un resorte
 
 const escena = crearEscena($('#escenario'), { inclinacion: INCLINA, medio: [MEDIO, MEDIO * ALTO / ANCHO], centro: [0, 1.0, 0] });
-escena.medir(ANCHO, ALTO); escena.borde(6);
+escena.medir(ANCHO, ALTO);
 const sonidos = crearSonidos(), pasos = crearPasos();
 const tarima = new THREE.Group(); escena.agregar(tarima);
-const cortinas = [crearMovil('cortinaIzq'), crearMovil('cortinaDer')], lazos = [crearPieza('lazoIzq'), crearPieza('lazoDer')];
-tarima.add(crearPieza('escenario'), ...cortinas.map((c) => c.objeto), ...lazos);
-const adorno = crearPieza('mono'); adorno.position.set(0, 2.52, 1.16); adorno.scale.setScalar(1.7); tarima.add(adorno);
+const partes = { tarima: crearLisa('tarima'), alfombra: crearLisa('alfombra'), aro: crearLisa('aro'), telon: crearCortina('telon'), ruedo: crearCortina('ruedo') };
+tarima.add(...Object.values(partes).map((p) => p.objeto));
 
 // ---- Nubes y brillos
 const liso = (c) => new THREE.MeshBasicMaterial({ color: c }), nubes = [], brillos = [];
-const bola = new THREE.IcosahedronGeometry(1, 3), blanco = liso(0xffffff), tinta = new THREE.MeshBasicMaterial({ color: 0x5a3350, side: THREE.BackSide });
+const bola = new THREE.IcosahedronGeometry(1, 3), blanco = liso(0xffffff), tinta = new THREE.MeshBasicMaterial({ color: 0x2a1815, side: THREE.BackSide });
 for (let i = 0; i < 22; i++) {
   const g = new THREE.Group(), b = new THREE.Mesh(bola, tinta); b.scale.setScalar(1.09);
   g.add(new THREE.Mesh(bola, blanco), b); g.visible = false; escena.agregar(g); nubes.push({ g, t: 9 });
 }
 const punta = new THREE.Shape();
 for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, r = i % 2 ? 0.3 : 1; punta[i ? 'lineTo' : 'moveTo'](Math.sin(a) * r, Math.cos(a) * r); }
-const chispa = new THREE.ShapeGeometry(punta), colores = [0xfff0a0, 0xffffff, 0xffc4dc, 0xc9f0ff];
+const chispa = new THREE.ShapeGeometry(punta), destellos = ['--dorado', null, '--tela', null].map((v) => ({ v, m: liso(0xffffff) }));
 for (let i = 0; i < 16; i++) {
-  const g = new THREE.Group(), b = new THREE.Mesh(chispa, liso(0x5a3350)); b.scale.setScalar(1.35); b.position.z = -0.01;
-  g.add(new THREE.Mesh(chispa, liso(colores[i % 4])), b); g.visible = false; g.rotation.x = -INCLINA; escena.agregar(g); brillos.push({ g, t: 9 });
+  const g = new THREE.Group(), b = new THREE.Mesh(chispa, liso(0x2a1815)); b.scale.setScalar(1.35); b.position.z = -0.01;
+  g.add(new THREE.Mesh(chispa, destellos[i % 4].m), b); g.visible = false; g.rotation.x = -INCLINA; escena.agregar(g); brillos.push({ g, t: 9 });
 }
+// Los colores salen de estilo.css, que ya sabe que tema hay
+function pintar() {
+  const css = getComputedStyle(document.documentElement), color = (v) => css.getPropertyValue(v).trim();
+  for (const [parte, v] of Object.entries({ tarima: '--tarima', alfombra: '--alfombra', aro: '--dorado', telon: '--tela', ruedo: '--dorado' })) partes[parte].pintar(color(v));
+  for (const { v, m } of destellos) if (v) m.color.set(color(v));
+}
+pintar(); matchMedia('(prefers-color-scheme: dark)').addEventListener('change', pintar);
 function nube(y, z, fuerza, cuantas) {
   let i = 0;
   for (const n of nubes) if (n.t > 0.7 && i < cuantas) {
@@ -77,12 +82,11 @@ function estado() {
 }
 
 function armar(catalogo) {
-  const fotos = retratos(Object.values(catalogo).flat()); let i = 0;
-  const boton = (texto, alTocar) => { const b = document.createElement('button'); b.textContent = texto; b.onclick = alTocar; $('nav').append(b); return b; };
-  for (const id in SECCIONES) boton(SECCIONES[id], () => { seccion = id; marcar(); }).dataset.seccion = id;
-  boton('Sacar todo', () => vestir({})).className = 'sacar';
+  const fotos = retratos(Object.values(catalogo).flat());
+  for (const id in SECCIONES) { const b = document.createElement('button'); b.textContent = SECCIONES[id]; b.dataset.seccion = id; b.onclick = () => { seccion = id; marcar(); }; $('nav').append(b); }
+  $('#sacar').onclick = () => vestir({});
   for (const lugar in catalogo) for (const id of catalogo[lugar]) {
-    const b = document.createElement('button'); b.className = 'cosa'; b.style.background = PASTELES[i++ % PASTELES.length]; Object.assign(b.dataset, { lugar, id });
+    const b = document.createElement('button'); b.className = 'cosa'; Object.assign(b.dataset, { lugar, id });
     b.innerHTML = `<img alt="" src="${fotos[id]}">${NOMBRES[id]}`;
     b.onclick = () => { const c = { ...(fila ?? puesto) }; if (c[lugar] === id) delete c[lugar]; else c[lugar] = id; vestir(c); };
     $('#cosas').append(b);
@@ -91,7 +95,7 @@ function armar(catalogo) {
 function marcar() {
   const actual = fila ?? puesto;
   for (const b of document.querySelectorAll('[data-seccion]')) b.setAttribute('aria-pressed', b.dataset.seccion === seccion);
-  $('.sacar').disabled = !adentro || !Object.keys(actual).length;
+  $('#sacar').disabled = !adentro || !Object.keys(actual).length;
   for (const b of document.querySelectorAll('.cosa')) { b.hidden = seccion !== 'todo' && b.dataset.lugar !== seccion; b.setAttribute('aria-pressed', actual[b.dataset.lugar] === b.dataset.id); }
 }
 function retratos(ids) { // una foto de cada pieza para su tarjeta
@@ -151,14 +155,14 @@ function cuadro(ms) {
   if (k0 === 1 && !saliendo) tarima.scale.set(1, 1, 1);
   if (tarima.scale.x < 0.01) tarima.visible = false;
 
-  const falta = metaCierre - cierre, avance = dt / 0.34;
+  const falta = metaCierre - cierre, avance = dt / 0.42;
   cierre = Math.abs(falta) <= avance ? metaCierre : cierre + Math.sign(falta) * avance;
   if (cierre === metaCierre && alLlegar) { const f = alLlegar; alLlegar = null; f(); }
-  const k = 1 - tramo(cierre, 0, 1);
-  if (k !== cortinas.k) { cortinas.k = k; for (const c of cortinas) c.poner(k); for (const l of lazos) l.visible = k > 0.9; }
+  const k = tramo(cierre, 0, 1);
+  if (k !== partes.k) { partes.k = k; partes.telon.cerrar(k); partes.ruedo.cerrar(k); }
 
   const { gato } = escena; entra = adentro ? Math.min(1, entra + dt / 0.45) : 0;
-  gato.raiz.visible = adentro && entra > 0.12;
+  gato.raiz.visible = adentro && entra > 0.12 && cierre < 1; // cerrada no se ve, ni por arriba
   if (gato.raiz.visible) {
     const lado = puntero ? limitar((puntero.x - CX) / 420, -1, 1) : 0, r = 0.10 + lado * 0.20, u = t - contento, salto = u > 0 && u < 0.5 ? Math.sin(u / 0.5 * Math.PI) : 0;
     gato.raiz.rotation.y = r;
