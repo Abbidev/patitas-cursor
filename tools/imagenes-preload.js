@@ -5,7 +5,7 @@ window.requestAnimationFrame = (f) => cuadros.push(f);
 window.setTimeout = (f, ms = 0) => esperas.push({ f, en: ahora + ms });
 window.nativo = {
   posicion: () => ({ x: mouse.x, y: mouse.y }), botones: () => ({ izq: !!mouse.izq, der: !!mouse.der, medio: !!mouse.medio }),
-  listo() {}, alGirarRueda: (f) => { girar = f; }, alEscribir: (f) => { escribir = f; }, alConfigurar: (f) => { configurar = f; },
+  listo() {}, alGirarRueda: (f) => { girar = f; }, alAparecer() {}, alEscribir: (f) => { escribir = f; }, alConfigurar: (f) => { configurar = f; },
 };
 window.preparar = (c) => {
   document.documentElement.style.background = '#e6eef0 linear-gradient(#d3dee1 1px, transparent 1px) 0 -1px / 38px 38px';

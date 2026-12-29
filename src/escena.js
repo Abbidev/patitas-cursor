@@ -3,21 +3,22 @@ import { crearModelo } from './modelo.js';
 import { crearDiseno } from './disenos.js';
 import { crearContorno } from './contorno.js';
 import { crearTeclado } from './teclado.js';
+import { crearVestuario } from './cosmeticos.js';
 
 export const INCLINACION = 0.87; // unos 50 grados: camara desde arriba
 export const MITAD = 2.7;        // unidades desde el centro al borde del canvas
 
-export function crearEscena(canvas) {
+export function crearEscena(canvas, { inclinacion = INCLINACION, medio = [MITAD, MITAD], centro = [0, 0, 0] } = {}) {
   const render = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'low-power' });
   const escena = new THREE.Scene();
-  const camara = new THREE.OrthographicCamera(-MITAD, MITAD, MITAD, -MITAD, 0.1, 30);
-  camara.position.set(0, 10 * Math.sin(INCLINACION), 10 * Math.cos(INCLINACION));
-  camara.lookAt(0, 0, 0);
+  const camara = new THREE.OrthographicCamera(-medio[0], medio[0], medio[1], -medio[1], 0.1, 30);
+  camara.position.set(centro[0], centro[1] + 10 * Math.sin(inclinacion), centro[2] + 10 * Math.cos(inclinacion));
+  camara.lookAt(...centro);
   const sol = new THREE.DirectionalLight(0xffffff, 2.2);
   sol.position.set(-3, 7, 5);
   escena.add(sol, new THREE.AmbientLight(0xffffff, 1.5));
-  const hechos = {}, contorno = crearContorno(render), teclado = crearTeclado();
-  let gato, grosor = 0;
+  const hechos = {}, contorno = crearContorno(render), teclado = crearTeclado(), vestuario = crearVestuario();
+  let gato, grosor = 0, puestos = {}, medida = '';
   return {
     get gato() { return gato; },
     camara, teclado,
@@ -26,8 +27,15 @@ export function crearEscena(canvas) {
       if (gato) escena.remove(gato.raiz);
       gato = hechos[diseno] ??= diseno === 'D' ? crearDiseno('D') : crearModelo();
       escena.add(gato.raiz); gato.raiz.add(teclado.grupo); teclado.grupo.position.set(0, 0, gato.teclado);
+      vestuario.poner(gato, puestos);
     },
-    medir(px) { render.setPixelRatio(devicePixelRatio); render.setSize(px, px); },
+    vestir(cosmeticos = {}) { puestos = { ...cosmeticos }; vestuario.poner(gato, puestos); },
+    accesorios(amasar, dormir, aplasta) { vestuario.paso(puestos, amasar, dormir, aplasta); },
+    agregar(objeto) { escena.add(objeto); },
+    medir(ancho, alto = ancho) {
+      const nueva = [ancho, alto, devicePixelRatio].join(); if (nueva === medida) return; // cambiar el tamano borra el dibujo
+      medida = nueva; render.setPixelRatio(devicePixelRatio); render.setSize(ancho, alto);
+    },
     dibujar() { render.render(escena, camara); if (grosor) contorno(grosor); },
   };
 }

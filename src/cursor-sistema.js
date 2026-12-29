@@ -35,7 +35,8 @@ const PUNTEROS = {
 const BORDE = 2;
 
 // Archivo .cur con el dibujo en 32, 48 y 64 pixeles, para que se vea nitido con cualquier escala de pantalla.
-function crearCur(nombre) {
+function crearCur(nombre, escala = 1) {
+  const g = Math.min(escala, 1.2); // mas grande no entra en el cuadro que usa Windows
   const p = PUNTEROS[nombre] ?? PUNTEROS.redondo, tams = [32, 48, 64];
   const cab = Buffer.alloc(6 + 16 * tams.length), partes = [cab];
   cab.writeUInt16LE(2, 2); cab.writeUInt16LE(tams.length, 4);
@@ -48,8 +49,8 @@ function crearCur(nombre) {
     b.writeUInt32LE(40, 0); b.writeInt32LE(N, 4); b.writeInt32LE(N * 2, 8);
     b.writeUInt16LE(1, 12); b.writeUInt16LE(32, 14); b.writeUInt32LE(pix + mask, 20);
     for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
-      const d = p.distancia((x + 0.5) / k, (y + 0.5) / k) * k, o = 40 + ((N - 1 - y) * N + x) * 4;
-      const alfa = Math.max(0, Math.min(1, BORDE * k - d + 0.5)), m = Math.max(0, Math.min(1, d + 0.5)); // m: 0 adentro, 1 en el borde
+      const [cx, cy] = p.click, d = p.distancia(((x + 0.5) / k - cx) / g + cx, ((y + 0.5) / k - cy) / g + cy) * g * k, o = 40 + ((N - 1 - y) * N + x) * 4;
+      const alfa = Math.max(0, Math.min(1, BORDE * g * k - d + 0.5)), m = Math.max(0, Math.min(1, d + 0.5)); // m: 0 adentro, 1 en el borde
       if (alfa) { for (let c = 0; c < 3; c++) b[o + 2 - c] = p.dentro[c] + (p.borde[c] - p.dentro[c]) * m; b[o + 3] = Math.round(255 * alfa); }
     }
     b.fill(0xff, 40 + pix); partes.push(b);
@@ -57,9 +58,9 @@ function crearCur(nombre) {
   return Buffer.concat(partes);
 }
 
-function ocultar(puntero) {
+function ocultar(puntero, escala) {
   const ruta = path.join(os.tmpdir(), `patitas-${puntero}.cur`);
-  fs.writeFileSync(ruta, crearCur(puntero));
+  fs.writeFileSync(ruta, crearCur(puntero, escala));
   let ok = true;
   for (const id of IDS) {
     const c = LoadCursorFromFileW(ruta); // SetSystemCursor destruye el handle: uno por id

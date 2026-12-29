@@ -25,7 +25,7 @@ async function abrir(ancho, alto, cfg = {}) {
   const w = new BrowserWindow({ show: false, width: ancho, height: alto, useContentSize: true, frame: false, webPreferences: { offscreen: true, contextIsolation: false, sandbox: false, preload: path.join(__dirname, 'imagenes-preload.js') } });
   w.webContents.on('console-message', (e) => { if (e.level === 'error') console.error(e.message.slice(0, 800)); });
   await w.loadFile(path.join(__dirname, '..', 'src', 'index.html'));
-  await w.webContents.executeJavaScript(`preparar(${JSON.stringify({ version: 2, diseno: 'H', color: 'naranja', tamano: 76, puntero: 'redondo', borde: true, escribir: true, sonido: 'no', textos: true, pausado: false, pantalla: { x: 0, y: 0, escala: 1, ancho, alto }, ...cfg })})`);
+  await w.webContents.executeJavaScript(`preparar(${JSON.stringify({ version: 2, diseno: 'H', color: 'naranja', tamano: 76, puntero: 'redondo', tamanoPuntero: 0.75, borde: true, escribir: true, sonido: 'no', textos: true, pausado: false, pantalla: { x: 0, y: 0, escala: 1, ancho, alto }, ...cfg })})`);
   return w;
 }
 const avanzar = (w, ms, m) => w.webContents.executeJavaScript(`avanzar(${ms}, ${JSON.stringify(m)})`);

@@ -11,10 +11,11 @@ const COLORES = { naranja: 'Naranja', gris: 'Gris', negro: 'Negro', atigrado: 'A
 const DISENOS = { H: 'Gatito', D: 'Low-poly' };
 const PUNTEROS = { redondo: 'Redondo', flecha: 'Flecha', no: 'Ninguno' };
 const SONIDOS = { no: 'Sin sonido', bajo: 'Bajo', medio: 'Medio' };
-const TAMANOS = { 24: 'Chico', 34: 'Mediano', 48: 'Grande' };
+const RANGOS = { tamano: [18, 60, 34, 1], tamanoPuntero: [0.4, 2, 1, 0.05] }; // minimo, maximo, normal y paso
+const CATALOGO = { cabeza: ['chef', 'dormir', 'corona'], mono: ['mono'], cara: ['anteojos'] }; // uno por lugar
 
-let config = { version: 2, diseno: 'H', color: 'naranja', tamano: 34, puntero: 'redondo', borde: true, escribir: true, sonidoTeclas: true, sonido: 'bajo', textos: true, esconder: true };
-let ventanas = [], oculta, listas = new Set(), pausado = false, enJuego = false, punteroReal = false, escuchar = () => true, tray, guardian, panel, menuCorto;
+let config = { version: 2, diseno: 'H', color: 'naranja', tamano: 34, puntero: 'redondo', tamanoPuntero: 0.75, cosmeticos: {}, borde: true, escribir: true, sonidoTeclas: true, sonido: 'bajo', textos: true, esconder: true };
+let ventanas = [], oculta, listas = new Set(), pausado = false, enJuego = false, punteroReal = false, escuchar = () => true, tray, guardian, panel, vestidor, capturado = false, menuCorto;
 const quieto = () => pausado || enJuego; // no se dibuja ni se lee el mouse
 const rutaConfig = () => path.join(app.getPath('userData'), 'config.json');
 
@@ -29,6 +30,8 @@ function iniciar() {
     if (!guardada.version || !DISENOS[config.diseno]) config.diseno = 'H'; // de una version anterior: pasa al gato actual
     if (guardada.punto === false && !guardada.puntero) config.puntero = 'no'; // antes era solo mostrar u ocultar el punto
     delete config.punto; if (!PUNTEROS[config.puntero]) config.puntero = 'redondo';
+    for (const k in RANGOS) if (!enRango(k, config[k])) config[k] = RANGOS[k][2];
+    config.cosmeticos = limpiar(config.cosmeticos);
     config.version = 2;
   } catch {}
   guardian = spawn(process.execPath, [path.join(__dirname, 'guardian.js')], {
@@ -45,8 +48,17 @@ function iniciar() {
   tray.on('click', alternarPanel);
   tray.on('right-click', () => tray.popUpContextMenu(menuCorto));
   ipcMain.on('cambiar', (_e, clave, valor) => {
-    if (LLAVES.includes(clave) ? typeof valor === 'boolean' : OPCIONES[clave]?.some(([v]) => v === valor)) cambiar(clave, valor);
+    if (LLAVES.includes(clave) ? typeof valor === 'boolean' : RANGOS[clave] ? enRango(clave, valor) : OPCIONES[clave]?.some(([v]) => v === valor)) cambiar(clave, valor);
   });
+  ipcMain.on('abrir-vestidor', abrirVestidor);
+  ipcMain.on('vestir', (_e, c) => cambiar('cosmeticos', limpiar(c)));
+  ipcMain.on('atrapar', () => { capturado = true; ventanas.forEach(enviar); });
+  ipcMain.on('soltar', (_e, x, y) => {
+    const b = vestidor.getBounds(), p = screen.dipToScreenPoint({ x: Math.round(b.x + Number(x)), y: Math.round(b.y + Number(y)) });
+    for (const v of ventanas) if (!v.isDestroyed()) v.webContents.send('aparecer', p.x, p.y);
+    liberar();
+  });
+  ipcMain.on('cerrar-vestidor', cerrarVestidor);
   ipcMain.on('pausar', alternarPausa); ipcMain.on('cerrar-panel', () => panel?.hide()); ipcMain.on('salir', () => app.quit());
   menu();
   globalShortcut.register(ATAJO, alternarPausa);
@@ -67,7 +79,7 @@ function iniciar() {
   juego.vigilar((si) => { punteroReal = si; actualizarCursor(); ventanas.forEach(enviar); }, () => !pausado, juego.fueraDeAlcance, 60);
   juego.vigilar((si) => { enJuego = si; mostrar(); }, () => config.esconder && !pausado);
 
-  if (process.env.GATITO_PRUEBA && !app.isPackaged) require('../tools/prueba')({ ventanas, listas, guardian, juego, abrirPanel, elPanel: () => panel }); // no va en el instalador
+  if (process.env.GATITO_PRUEBA && !app.isPackaged) require('../tools/prueba')({ ventanas, listas, guardian, juego, abrirPanel, elPanel: () => panel, abrirVestidor, elVestidor: () => vestidor }); // no va en el instalador
 }
 
 // Una ventana transparente por monitor: cada uno puede tener otra escala.
@@ -94,12 +106,12 @@ function crearVentanas() {
   });
 }
 
-const enviar = (v) => { if (!v.isDestroyed()) v.webContents.send('config', { ...config, pausado: quieto(), punteroReal, pantalla: v.pantalla }); };
+const enviar = (v) => { if (!v.isDestroyed()) v.webContents.send('config', { ...config, pausado: quieto(), punteroReal, capturado, pantalla: v.pantalla }); };
 
 // Solo se reemplaza el cursor si el gato ya se esta dibujando.
 function actualizarCursor() {
   const mostrarGato = !pausado && guardian && ventanas.length > 0 && listas.size >= ventanas.length;
-  if (mostrarGato) cursor.ocultar(punteroReal ? config.puntero : 'no'); else cursor.restaurar();
+  if (mostrarGato) cursor.ocultar(punteroReal ? config.puntero : 'no', config.tamanoPuntero); else cursor.restaurar();
 }
 
 function alternarPausa() {
@@ -113,13 +125,14 @@ function alternarPausa() {
 function mostrar() {
   for (const v of ventanas) if (!v.isDestroyed()) { quieto() ? v.hide() : v.showInactive(); enviar(v); }
   escuchar(!quieto(), !quieto() && config.escribir);
+  if (quieto()) cerrarVestidor();
 }
 
 function cambiar(clave, valor) {
   config[clave] = valor;
   fs.writeFileSync(rutaConfig(), JSON.stringify(config));
   ventanas.forEach(enviar);
-  if (clave === 'puntero') actualizarCursor();
+  if (clave === 'puntero' || (clave === 'tamanoPuntero' && punteroReal)) actualizarCursor();
   if (clave === 'escribir') escuchar(!quieto(), !quieto() && valor);
   menu();
 }
@@ -128,17 +141,21 @@ function cambiar(clave, valor) {
 function menu() {
   menuCorto = Menu.buildFromTemplate([
     { label: 'Opciones', click: abrirPanel },
+    { label: 'Vestidor', click: abrirVestidor, enabled: !pausado },
     { label: pausado ? 'Reanudar' : 'Pausar', accelerator: ATAJO, click: alternarPausa },
     { type: 'separator' },
     { label: 'Salir', click: () => app.quit() },
   ]);
   if (panel && !panel.isDestroyed()) enviarPanel();
+  if (vestidor && !vestidor.isDestroyed()) enviarVestidor();
 }
 
 const lista = (mapa, conv = (x) => x) => Object.entries(mapa).map(([k, nombre]) => [conv(k), nombre]);
-const OPCIONES = { diseno: lista(DISENOS), color: lista(COLORES), tamano: lista(TAMANOS, Number), puntero: lista(PUNTEROS), sonido: lista(SONIDOS) };
+const OPCIONES = { diseno: lista(DISENOS), color: lista(COLORES), puntero: lista(PUNTEROS), sonido: lista(SONIDOS) };
 const LLAVES = ['borde', 'textos', 'escribir', 'sonidoTeclas', 'esconder'];
-const enviarPanel = () => panel.webContents.send('panel', { ...config, pausado }, OPCIONES);
+const enviarPanel = () => panel.webContents.send('panel', { ...config, pausado }, OPCIONES, RANGOS);
+const enRango = (k, v) => typeof v === 'number' && v >= RANGOS[k][0] && v <= RANGOS[k][1];
+const limpiar = (c) => Object.fromEntries(Object.keys(CATALOGO).filter((k) => CATALOGO[k].includes(c?.[k])).map((k) => [k, c[k]]));
 
 function crearPanel() {
   panel = new BrowserWindow({
@@ -161,6 +178,31 @@ async function abrirPanel() {
 }
 // Al tocar el icono con el panel abierto, Windows primero le saca el foco y lo esconde: ese click no lo vuelve a abrir
 const alternarPanel = () => { if (panel?.isVisible()) panel.hide(); else if (Date.now() - (panel?.cerradoEn ?? 0) > 300) abrirPanel(); };
+
+// ---- Vestidor: mientras la mascota esta adentro, las otras ventanas dibujan solo el puntero
+const enviarVestidor = () => vestidor.webContents.send('vestidor', config, CATALOGO);
+async function crearVestidor() {
+  vestidor = new BrowserWindow({
+    width: 908, height: 548, show: false, frame: false, transparent: true, resizable: false, maximizable: false, fullscreenable: false, hasShadow: false,
+    skipTaskbar: true, alwaysOnTop: true, title: 'Vestidor', icon: icono(),
+    webPreferences: { preload: path.join(__dirname, 'vestidor-preload.js'), autoplayPolicy: 'no-user-gesture-required' },
+  });
+  const v = vestidor;
+  v.webContents.on('console-message', (e) => { if (e.level === 'error') console.error('[vestidor]', e.message); });
+  for (const ev of ['closed', 'hide']) v.on(ev, liberar);
+  v.webContents.on('render-process-gone', () => v.destroy());
+  await v.loadFile(path.join(__dirname, 'vestidor.html'));
+}
+function liberar() { if (capturado) { capturado = false; ventanas.forEach(enviar); } } // pase lo que pase, la mascota vuelve
+async function abrirVestidor() {
+  if (quieto()) return;
+  if (!vestidor || vestidor.isDestroyed()) await crearVestidor();
+  panel?.hide(); if (vestidor.isVisible()) return vestidor.focus();
+  const a = screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).workArea;
+  vestidor.setBounds({ width: 908, height: 548, x: Math.round(a.x + (a.width - 908) / 2), y: Math.round(a.y + (a.height - 548) / 2) });
+  enviarVestidor(); vestidor.show(); vestidor.focus(); vestidor.webContents.send('abrir');
+}
+function cerrarVestidor() { if (vestidor && !vestidor.isDestroyed() && vestidor.isVisible()) vestidor.hide(); }
 
 const icono = () => nativeImage.createFromPath(path.join(__dirname, 'icono.png')).resize({ width: 32, height: 32, quality: 'best' });
 

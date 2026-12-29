@@ -27,7 +27,7 @@ export function crearContorno(render) {
   const tam = new THREE.Vector2();
   return function dibujar(grosor) { // grosor en pixeles de pantalla
     render.getDrawingBufferSize(tam);
-    if (!copia || copia.image.width !== tam.x) {
+    if (!copia || copia.image.width !== tam.x || copia.image.height !== tam.y) {
       copia?.dispose(); copia = new THREE.FramebufferTexture(tam.x, tam.y);
       copia.minFilter = copia.magFilter = THREE.LinearFilter; copia.generateMipmaps = false; material.uniforms.imagen.value = copia;
     }

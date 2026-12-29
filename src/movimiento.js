@@ -12,6 +12,7 @@ export function crearMovimiento() {
   let base;
   return {
     reiniciar() { pos = previo = null; dir.x = dir.z = 0; },
+    situar(x, z) { pos = { x, z }; }, // arranca desde un lugar y va caminando al mouse
     paso(gx, gz, dt, distancia) {
       base = distancia;
       if (!pos) {
@@ -19,6 +20,7 @@ export function crearMovimiento() {
         pos = { x: gx - Math.sin(rumbo) * s, z: gz - Math.cos(rumbo) * s };
         previo = { x: gx, z: gz }; meta = rumbo;
       }
+      previo ??= { x: gx, z: gz };
       // Direccion del mouse promediada por distancia: un temblor no hace girar al gato
       const mx = gx - previo.x, mz = gz - previo.z, m = Math.hypot(mx, mz);
       previo = { x: gx, z: gz };

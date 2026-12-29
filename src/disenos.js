@@ -367,7 +367,7 @@ export function crearDiseno(clave) {
   const h = new THREE.Vector3(), q = new THREE.Vector3(), destino = new THREE.Vector3(), base = new THREE.Vector3(), cad = new THREE.Vector3(), centro = new THREE.Vector3(), punta = new THREE.Vector3();
 
   function posar({ t = 0, fase = 0, faseCola = 0, andar = 0, sentar = 0, dormir = 0, golpe = null, arrastrar = 0, bola: enBola = 0, anguloBola = 0,
-    mareo = 0, giro = 0, objetivo = { x: 0, z: 1 }, parpadeo = false, girar = 0, feliz = 0, gesto = null, pesoGesto = 1, marcha = null, mirar = 0, teclear = 0, teclas = [0, 0] }) {
+    mareo = 0, giro = 0, objetivo = { x: 0, z: 1 }, parpadeo = false, girar = 0, feliz = 0, gesto = null, pesoGesto = 1, marcha = null, mirar = 0, teclear = 0, teclas = [0, 0], alza: levanta = 1 }) {
     const quieto = Math.max(sentar, dormir), sentado = sentar * (1 - dormir);
     const tg = golpe ? golpe.t : 9, doble = golpe?.tipo === 'medio';
     const peso = tramo(tg, 0, 0.05) * (1 - tramo(tg, 0.24, DURACION_GOLPE)), baja = tramo(tg, 0.05, IMPACTO);
@@ -390,7 +390,7 @@ export function crearDiseno(clave) {
     torso.rotation.set(-incl - Math.sin(fase + 0.6) * 0.13 * galopa, 0, Math.sin(fase) * 0.05 * trota - gir * 0.12 - ax * 0.35);
 
     cabeza.position.set(Math.sin(t * 5) * 0.06 * mareo, mezcla(C.y, B.sube * 0.3 + 0.02, dormir) + Math.sin(fase * 2) * 0.02 * trota + 0.05 * atras + (D.fundir ? 0 : 0.06) * sentado, C.z + 0.1 * dormir - (D.fundir ? 0.03 : 0.1) * atras + (D.fundir ? 0 : 0.12) * sentado);
-    const mira = 0.05 + 0.4 * Math.cos(raiz.rotation.y); // de frente levanta la cara; de espaldas la baja
+    const mira = 0.05 + 0.4 * Math.cos(raiz.rotation.y) * levanta; // de frente levanta la cara; de espaldas la baja
     cabeza.rotation.set(incl - mezcla(mira, 0.3, dormir) * (1 - 0.35 * sentado) + 0.15 * pega,
       girar * (1 - dormir) + limitar(giro * 0.45 + mirar * (1 - quieto), -0.75, 0.75), 0.2 * dormir + Math.sin(t * 5 + 1) * 0.28 * mareo);
 
@@ -491,5 +491,6 @@ export function crearDiseno(clave) {
   }
 
   pintar('naranja');
-  return { raiz, pintar, posar, teclado: TECLADO, reposo: { x: HOMBRO.x, del: HOMBRO.z - 0.45 + 0.03, tra: -0.43 } };
+  return { raiz, pintar, posar, teclado: TECLADO,
+    sosten: { grupo: cabeza, centro: [0, 0, 0], radios: R, lentes: { en: [0.02, R[2] + 0.02], escala: 1 }, almohada: 0.75 }, reposo: { x: HOMBRO.x, del: HOMBRO.z - 0.45 + 0.03, tra: -0.43 } };
 }

@@ -1,7 +1,7 @@
 const { app, BrowserWindow, screen } = require('electron');
 const fs = require('fs'), path = require('path');
 // GATITO_PRUEBA=<carpeta>: arranca, guarda solo lo que dibuja la app (no la pantalla) y sale.
-module.exports = function prueba({ ventanas, listas, guardian, juego, abrirPanel, elPanel }) {
+module.exports = function prueba({ ventanas, listas, guardian, juego, abrirPanel, elPanel, abrirVestidor, elVestidor }) {
   setTimeout(async () => {
     console.log('ventanas', ventanas.length, 'listas', listas.size, 'guardian', !!guardian, 'mouse', screen.getCursorScreenPoint());
     for (const [i, v] of ventanas.entries()) {
@@ -32,11 +32,26 @@ module.exports = function prueba({ ventanas, listas, guardian, juego, abrirPanel
       fs.writeFileSync(path.join(process.env.GATITO_PRUEBA, 'panel.png'), (await p().webContents.capturePage()).toPNG());
       const tocar = (clave, i) => js(`document.querySelector('[data-clave=${clave}]').children[${i}].click()`);
       await tocar('color', 1); await tocar('puntero', 1); await tocar('diseno', 1); await js("document.querySelectorAll('#llaves input')[0].click()"); await espera(500);
+      await js("const i = document.querySelector('[data-rango=tamanoPuntero]'); i.value = 0.5; i.oninput()"); await espera(200);
       console.log('panel: guardo', JSON.stringify(leer()));
       await js("document.querySelector('.cuerpo').scrollTop = 9999"); await espera(300);
       fs.writeFileSync(path.join(process.env.GATITO_PRUEBA, 'panel2.png'), (await p().webContents.capturePage()).toPNG());
       await js("panel.cambiar('color', 'inventado'); panel.cambiar('version', 9)"); await espera(200); console.log('panel: invalido ignorado', leer().color, leer().version);
       await js("document.querySelector('#cerrar').click()"); await espera(200); console.log('panel: cerrado', !p().isVisible()); }
+    // Vestidor: la mascota entra, se cambia y vuelve; y si se cierra de golpe tambien vuelve
+    { const espera = (ms) => new Promise((r) => setTimeout(r, ms)), js = (c) => elVestidor().webContents.executeJavaScript(c);
+      const leer = () => JSON.parse(fs.readFileSync(path.join(app.getPath('userData'), 'config.json'), 'utf8'));
+      const gatos = async () => (await Promise.all(ventanas.map((v) => v.webContents.executeJavaScript('window.diagnostico().visible')))).join(' ');
+      const entrar = "dispatchEvent(new PointerEvent('pointermove', { clientX: 215, clientY: 380 }))";
+      const tarda = Date.now(); await abrirVestidor(); console.log('vestidor: abre en', Date.now() - tarda, 'ms'); await espera(1200);
+      fs.writeFileSync(path.join(process.env.GATITO_PRUEBA, 'vestidor.png'), (await elVestidor().webContents.capturePage()).toPNG());
+      await js(entrar); await espera(900); console.log('vestidor: adentro', JSON.stringify(await js('diagnostico()')), '| en pantalla', await gatos());
+      await js("document.querySelector('[data-id=chef]').click()"); await espera(2200);
+      fs.writeFileSync(path.join(process.env.GATITO_PRUEBA, 'vestidor2.png'), (await elVestidor().webContents.capturePage()).toPNG());
+      await js("document.querySelector('#ok').click()"); await espera(150);
+      console.log('vestidor: sale', await gatos(), JSON.stringify(await ventanas[0].webContents.executeJavaScript('window.diagnostico()'))); await espera(900);
+      console.log('vestidor: cerrado', !elVestidor().isVisible(), 'guardo', JSON.stringify(leer().cosmeticos));
+      await abrirVestidor(); await espera(900); await js(entrar); await espera(500); const a = await gatos(); elVestidor().hide(); await espera(300); console.log('vestidor: cierre de golpe', a, '->', await gatos()); }
     // Teclado: dos pulsaciones de F24 (no hace nada en Windows) y el gato escribe
     { const k = require('koffi').load('user32.dll').func('void __stdcall keybd_event(uint8_t vk, uint8_t scan, uint32_t f, uintptr_t e)'), espera = (ms) => new Promise((r) => setTimeout(r, ms));
       const ver = async (n) => console.log(n, (await Promise.all(ventanas.map((v) => v.webContents.executeJavaScript('window.diagnostico().teclear')))).join(' '));

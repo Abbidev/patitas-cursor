@@ -139,7 +139,7 @@ export function crearModelo() {
   const chequeos = [[CABEZA, vec(datos.cabeza), ry], [0, new V3(0, ALTO, -0.40), 0.25], [2, new V3(0, ALTO, -0.05), 0.25], [4, new V3(0, ALTO, 0.2), 0.235], [PIE, new V3(PIES[0].x, 0.06, 0.28), 0.1], [PIE + 2, new V3(PIES[2].x, 0.06, -0.33), 0.1]];
 
   function posar({ t = 0, fase = 0, faseCola = 0, andar = 0, sentar = 0, dormir = 0, golpe = null, arrastrar = 0, bola: enBola = 0, anguloBola = 0,
-    mareo = 0, giro = 0, objetivo = { x: 0, z: 1 }, parpadeo = false, girar: mirarLados = 0, feliz = 0, gesto = null, pesoGesto = 1, marcha = null, mirar = 0, teclear = 0, teclas = [0, 0] }) {
+    mareo = 0, giro = 0, objetivo = { x: 0, z: 1 }, parpadeo = false, girar: mirarLados = 0, feliz = 0, gesto = null, pesoGesto = 1, marcha = null, mirar = 0, teclear = 0, teclas = [0, 0], alza: levanta = 1 }) {
     const quieto = Math.max(sentar, dormir), sentado = sentar * (1 - dormir), r = tramo(enBola, 0, 1);
     const tg = golpe ? golpe.t : 9, doble = golpe?.tipo === 'medio';
     const peso = tramo(tg, 0, 0.05) * (1 - tramo(tg, 0.24, DURACION_GOLPE)), baja = tramo(tg, 0.05, IMPACTO);
@@ -162,7 +162,7 @@ export function crearModelo() {
     for (let i = 0; i < 5; i++) lomo(datos.espina[i], M[i]);
 
     // Cabeza: gira en el cuello y compensa la inclinacion del lomo
-    const mira = 0.02 + 0.36 * Math.cos(raiz.rotation.y);
+    const mira = 0.02 + 0.36 * Math.cos(raiz.rotation.y) * levanta; // levanta la cara hacia una camara que la ve desde arriba
     girar(CUELLO, mezcla(incl - mezcla(mira, 0.16, dormir) * (1 - 0.3 * sentado) + 0.12 * pega, -0.12, r),
       (mirarLados * (1 - dormir) + limitar(giro * 0.45 + mirar * (1 - quieto), -0.7, 0.7)) * (1 - r), (0.16 * dormir + Math.sin(t * 5 + 1) * 0.24 * mareo) * (1 - r), M[CABEZA], 'YXZ');
     M[CABEZA].premultiply(m1.makeTranslation(Math.sin(t * 5) * 0.05 * mareo, -0.10 * dormir + Math.sin(fase * 2) * 0.012 * trota - 0.17 * r, 0.03 * dormir - 0.13 * r)).premultiply(lomo(0.2, m1));
@@ -244,5 +244,6 @@ export function crearModelo() {
   }
 
   pintar('naranja');
-  return { raiz, pintar, posar, distancia: 0.66, teclado: TECLADO, reposo: { x: PIES[0].x, xt: PIES[2].x, del: PIES[0].z, tra: PIES[2].z, escala: 0.7 } };
+  return { raiz, pintar, posar, distancia: 0.66, teclado: TECLADO,
+    sosten: { grupo: cabeza, centro: datos.cabeza, radios: datos.radios, lentes: { en: [A.ojos[0][0][1], A.ojos[0][0][2] + 0.05], escala: 1 }, almohada: 0.40 }, reposo: { x: PIES[0].x, xt: PIES[2].x, del: PIES[0].z, tra: PIES[2].z, escala: 0.7 } };
 }
