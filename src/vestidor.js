@@ -60,7 +60,7 @@ vestidor.alAbrir(() => {
   nube(0.9, 1.3, 1.25, 20); sonidos.sonar('puf');
 });
 function estado() {
-  $('#todo').classList.toggle('esperando', !adentro); $('#aviso').hidden = adentro || saliendo; $('#ok').hidden = $('#sacar').hidden = !adentro;
+  $('#todo').classList.toggle('esperando', !adentro); $('#dejalo').hidden = $('#aviso').hidden = adentro || saliendo; $('#ok').hidden = $('#sacar').hidden = !adentro;
   for (const b of document.querySelectorAll('.cosa')) b.disabled = !adentro;
   marcar();
 }
