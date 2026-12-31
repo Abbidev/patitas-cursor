@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import datos from './modelo-datos.js';
 import { IMPACTO, DURACION_GOLPE } from './tiempos.js';
-import { ALTO_TECLADO } from './teclado.js';
+import { ALTO_TECLADO, AL_ESPACIO } from './teclado.js';
 
 const TECLADO = 0.66; // a que distancia del centro queda el teclado
 
@@ -139,7 +139,7 @@ export function crearModelo() {
   const chequeos = [[CABEZA, vec(datos.cabeza), ry], [0, new V3(0, ALTO, -0.40), 0.25], [2, new V3(0, ALTO, -0.05), 0.25], [4, new V3(0, ALTO, 0.2), 0.235], [PIE, new V3(PIES[0].x, 0.06, 0.28), 0.1], [PIE + 2, new V3(PIES[2].x, 0.06, -0.33), 0.1]];
 
   function posar({ t = 0, fase = 0, faseCola = 0, andar = 0, sentar = 0, dormir = 0, golpe = null, arrastrar = 0, bola: enBola = 0, anguloBola = 0,
-    mareo = 0, giro = 0, objetivo = { x: 0, z: 1 }, parpadeo = false, girar: mirarLados = 0, feliz = 0, gesto = null, pesoGesto = 1, marcha = null, mirar = 0, teclear = 0, teclas = [0, 0], alza: levanta = 1 }) {
+    mareo = 0, giro = 0, objetivo = { x: 0, z: 1 }, parpadeo = false, girar: mirarLados = 0, feliz = 0, gesto = null, pesoGesto = 1, marcha = null, mirar = 0, teclear = 0, teclas = [0, 0], alcance = [0, 0], alza: levanta = 1 }) {
     const quieto = Math.max(sentar, dormir), sentado = sentar * (1 - dormir), r = tramo(enBola, 0, 1);
     const tg = golpe ? golpe.t : 9, doble = golpe?.tipo === 'medio';
     const peso = tramo(tg, 0, 0.05) * (1 - tramo(tg, 0.24, DURACION_GOLPE)), baja = tramo(tg, 0.05, IMPACTO);
@@ -188,7 +188,7 @@ export function crearModelo() {
         if (del) v1.set(s * mezcla(0.12, 0.17, dormir), F.y, mezcla(0.17, 0.42, dormir)); else v1.set(s * mezcla(0.25, 0.24, dormir), F.y, mezcla(-0.17, -0.14, dormir));
         q.lerp(v1, quieto); q.y += arriba;
       }
-      if (del && teclear) q.lerp(v1.set(s * 0.17, F.y + ALTO_TECLADO + 0.13 * (1 - teclas[i]), TECLADO - 0.10), teclear);
+      if (del && teclear) q.lerp(v1.set(s * (0.17 - 0.09 * alcance[i]), F.y + ALTO_TECLADO + 0.13 * (1 - teclas[i]), TECLADO - 0.10 + AL_ESPACIO * alcance[i]), teclear);
       const w = del ? Math.max(pg, arrastrar) : 0;
       if (w > 0.001) {
         const abre = s * (doble ? mezcla(0.30, 0.13, baja) : arrastrar > 0.1 && !pg ? 0.13 : 0.5 * (1 - baja));
@@ -196,7 +196,7 @@ export function crearModelo() {
         destino.set(objetivo.x * lejos * k + lx * abre, alto, objetivo.z * lejos * k + lz * abre); q.lerp(cuerpo.worldToLocal(destino), w);
       }
       if (r) q.lerp(del ? polar(2.45, 0.60, s * 0.11, v1) : polar(2.75, 0.62, s * 0.2, v1), r);
-      const largo0 = S.distanceTo(F), max = largo0 * (1.45 + 0.75 * pg + 0.3 * arrastrar * (del ? 1 : 0) + 0.6 * r + 0.8 * teclear * (del ? 1 : 0));
+      const largo0 = S.distanceTo(F), max = largo0 * (1.45 + 0.75 * pg + 0.3 * arrastrar * (del ? 1 : 0) + 0.6 * r + (0.8 + 0.7 * alcance[i]) * teclear * (del ? 1 : 0));
       eje.copy(q).sub(h); let largo = eje.length();
       if (largo > max) { eje.multiplyScalar(max / largo); q.copy(h).add(eje); largo = max; }
       // El hueso va del hombro al tobillo: gira y se estira, afinandose apenas

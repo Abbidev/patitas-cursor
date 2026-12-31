@@ -20,7 +20,7 @@ let cfg = null, unidad = 34, lado = 0, listo = false, estado = {};
 let previo = null, abajo = null, antes = {}, ultimaVez = 0, ultimaAccion = 0;
 let golpe = null, fase = 0, mirar = 0, faseCola = 0, ultimoRodar = -9, finMareo = -9;
 let gesto = null, pesoGesto = 0, falsa = null; // falsa: mouse simulado, solo para la prueba
-let ultimaTecla = -9, ultimoToque = -9, escribiendo = false, teclear = 0, movido = 0, amasar = 0, sale = null;
+let ultimaTecla = -9, ultimoToque = -9, ultimoEspacio = -9, escribiendo = false, teclear = 0, movido = 0, amasar = 0, sale = null;
 let rumbo = 0, andar = 0, sentar = 0, dormir = 0, arrastrar = 0, bola = 0, mareo = 0, dormido = false;
 
 nativo.alConfigurar((c) => {
@@ -37,13 +37,14 @@ nativo.alGirarRueda((n) => {
   if (ultimaVez - ultimoRodar > 0.45) { sonidos.sonar('rodar'); ultimoRodar = ultimaVez; }
 });
 
-// Avisa que se apreto una tecla, nunca cual. Hacen falta dos seguidas, para que un atajo suelto no lo active
-nativo.alEscribir(() => {
+// Avisa que se apreto una tecla y si fue el espacio; de las demas, nunca cual. Hacen falta dos seguidas, para que un atajo suelto no lo active
+nativo.alEscribir((espacio) => {
   if (!previo || !cfg.escribir) return;
   const seguida = ultimaVez - ultimaTecla < 1.2; ultimaTecla = ultimaVez;
   if (seguida) escribiendo = true;
-  if (!escribiendo || ultimaVez - ultimoToque < 0.055) return; // con una tecla mantenida no se acelera de mas
-  ultimoToque = ultimaVez; escena.teclado.apretar();
+  if (!escribiendo || ultimaVez - (espacio ? ultimoEspacio : ultimoToque) < 0.055) return; // con una tecla mantenida no se acelera de mas
+  ultimoToque = ultimaVez; if (espacio) ultimoEspacio = ultimaVez;
+  escena.teclado.apretar(espacio);
   sonidos.sonar('tecla');
 });
 
@@ -154,7 +155,7 @@ function cuadro(ms) {
   const compas = Math.sin(t * 5.2), aplasta = [Math.max(0, compas), Math.max(0, -compas)];
   const toques = escena.teclado.paso(dt, teclear), teclas = amasar > teclear ? aplasta : toques;
   escena.accesorios(amasar, dormir, aplasta);
-  gato.posar({ feliz: golpe ? 1 : 0, gesto, pesoGesto, t, fase, faseCola, andar, sentar, dormir, arrastrar, mareo, bola, anguloBola: rodada.angulo, golpe, marcha, mirar, teclear: Math.max(teclear, amasar), teclas,
+  gato.posar({ feliz: golpe ? 1 : 0, gesto, pesoGesto, t, fase, faseCola, andar, sentar, dormir, arrastrar, mareo, bola, anguloBola: rodada.angulo, golpe, marcha, mirar, teclear: Math.max(teclear, amasar), teclas, alcance: escena.teclado.alcance,
     giro: m.falta, objetivo: { x: gx - m.pos.x, z: gz - m.pos.z },
     parpadeo: amasar > 0.5 || t % 3.7 < 0.13, girar: Math.sin(t * 0.6) * 0.3 * sentar });
   zzz.classList.toggle('si', dormir > 0.8);

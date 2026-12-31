@@ -8,7 +8,7 @@ import { crearSonidos } from './sonidos.js';
 const COLORES = { naranja: '#f0ac70', gris: '#a6abb5', negro: '#5d5962', atigrado: '#c8ab88', blanco: '#fdf6ec' };
 const TECLADOS = { ...Object.fromEntries(Object.entries(COLORES_TECLADO).map(([k, [base]]) => [k, '#' + base.toString(16).padStart(6, '0')])), rgb: 'conic-gradient(#ff4d4d, #ffd83d, #4dff88, #3dc8ff, #a05cff, #ff4db8, #ff4d4d)' };
 const LLAVES = [
-  ['escribir', 'Escribir con vos', 'No sabe qué teclas apretás'],
+  ['escribir', 'Escribir con vos', 'Sólo reconoce el espacio. No guarda nada'],
   ['textos', 'Rayitas al hacer click'],
   ['borde', 'Borde blanco'],
   ['esconder', 'Esconder en juegos'],
@@ -87,9 +87,9 @@ function cuadro(ms) { // la ventana escondida no pide cuadros, asi que no gasta
   if (golpe && (golpe.t += dt) > DURACION_GOLPE) golpe = null;
   const { gato } = escena, r = 0.45, marcha = pasos.paso({ x: 0, z: 0 }, r, gato.reposo, 1, dt);
   gato.raiz.rotation.y = r; muestra -= dt; proxima -= dt; teclear += ((muestra > 0 ? 1 : 0) - teclear) * (1 - Math.exp(-14 * dt)); if (teclear < 0.005) teclear = 0;
-  if (muestra > 0.3 && proxima < 0) { escena.teclado.apretar(); proxima = 0.13 + Math.random() * 0.08; }
+  if (muestra > 0.3 && proxima < 0) { escena.teclado.apretar(Math.random() < 0.2); proxima = 0.13 + Math.random() * 0.08; }
   const teclas = escena.teclado.paso(dt, teclear); $('canvas').style.marginTop = `${-16 * teclear}px`;
   escena.accesorios(0, 0, [0, 0]);
-  gato.posar({ t, faseCola: t * 1.8, sentar: golpe ? 0.3 : 1, golpe, teclear, teclas, feliz: golpe ? 1 : 0, marcha, parpadeo: t % 3.7 < 0.13, girar: Math.sin(t * 0.6) * 0.3, objetivo: { x: Math.sin(r) * 0.66, z: Math.cos(r) * 0.66 } });
+  gato.posar({ t, faseCola: t * 1.8, sentar: golpe ? 0.3 : 1, golpe, teclear, teclas, alcance: escena.teclado.alcance, feliz: golpe ? 1 : 0, marcha, parpadeo: t % 3.7 < 0.13, girar: Math.sin(t * 0.6) * 0.3, objetivo: { x: Math.sin(r) * 0.66, z: Math.cos(r) * 0.66 } });
   escena.dibujar();
 }

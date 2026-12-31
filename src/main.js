@@ -69,7 +69,7 @@ function iniciar() {
   crearVentanas();
   oculta = new BrowserWindow({ show: false, width: 1, height: 1 }); // solo recibe los avisos de la rueda
   const avisar = (...m) => { if (!quieto()) for (const v of ventanas) if (!v.isDestroyed()) v.webContents.send(...m); };
-  escuchar = escucharRueda(oculta, (n) => avisar('rueda', n), () => avisar('tecla'));
+  escuchar = escucharRueda(oculta, (n) => avisar('rueda', n), (espacio) => avisar('tecla', espacio));
   if (!escuchar(true, config.escribir)) console.error('No se pudo escuchar la rueda del mouse');
 
   let espera;

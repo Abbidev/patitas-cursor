@@ -13,7 +13,7 @@ window.preparar = (c) => {
   configurar(c);
 };
 window.avanzar = (ms, m) => {
-  ahora = ms; mouse = m; if (m.rueda) girar(m.rueda); if (m.tecla) escribir();
+  ahora = ms; mouse = m; if (m.rueda) girar(m.rueda); if (m.tecla) escribir(m.tecla === 'espacio');
   const c = cuadros; cuadros = []; c.forEach((f) => f(ms));
   esperas = esperas.filter((e) => e.en > ms || e.f());
   for (const a of document.getAnimations()) { if (!nacio.has(a)) { nacio.set(a, ms); a.pause(); } a.currentTime = ms - nacio.get(a); }

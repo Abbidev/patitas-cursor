@@ -1,5 +1,6 @@
 // Escucha la rueda y si se aprieta una tecla, con Raw Input: solo lee, no se mete en el camino.
-// Del teclado mira unicamente que hubo una pulsacion. El codigo de la tecla nunca se lee, se guarda ni se manda.
+// Del teclado mira que hubo una pulsacion y si fue el espacio, para que la mascota toque el suyo. Cual fue el resto no se
+// averigua, y nada se guarda ni sale de la app.
 const koffi = require('koffi');
 const user32 = koffi.load('user32.dll');
 koffi.struct('RAWINPUTDEVICE', { pagina: 'uint16_t', uso: 'uint16_t', flags: 'uint32_t', ventana: 'intptr_t' });
@@ -15,8 +16,9 @@ module.exports = function escuchar(ventana, alGirar, alEscribir) {
     if (n < 32 || n > datos.length) return;
     if (datos.readUInt32LE(0) === 1) { // teclado: el bit 0 de las banderas es "solto"
       const apreto = !(datos.readUInt16LE(26) & 1);
+      const espacio = datos.readUInt16LE(30) === 0x20; // solo se pregunta por esta
       datos.fill(0);
-      if (apreto) alEscribir();
+      if (apreto) alEscribir(espacio);
       return;
     }
     if (datos.readUInt32LE(0) !== 0) return;

@@ -2,7 +2,7 @@
 // Misma interfaz que modelo.js: { raiz, pintar(color), posar(pose), reposo }. Mira hacia +Z, apoya en y=0.
 import * as THREE from 'three';
 import { IMPACTO, DURACION_GOLPE } from './tiempos.js';
-import { ALTO_TECLADO } from './teclado.js';
+import { ALTO_TECLADO, AL_ESPACIO } from './teclado.js';
 
 const TECLADO = 0.96;
 
@@ -367,7 +367,7 @@ export function crearDiseno(clave) {
   const h = new THREE.Vector3(), q = new THREE.Vector3(), destino = new THREE.Vector3(), base = new THREE.Vector3(), cad = new THREE.Vector3(), centro = new THREE.Vector3(), punta = new THREE.Vector3();
 
   function posar({ t = 0, fase = 0, faseCola = 0, andar = 0, sentar = 0, dormir = 0, golpe = null, arrastrar = 0, bola: enBola = 0, anguloBola = 0,
-    mareo = 0, giro = 0, objetivo = { x: 0, z: 1 }, parpadeo = false, girar = 0, feliz = 0, gesto = null, pesoGesto = 1, marcha = null, mirar = 0, teclear = 0, teclas = [0, 0], alza: levanta = 1 }) {
+    mareo = 0, giro = 0, objetivo = { x: 0, z: 1 }, parpadeo = false, girar = 0, feliz = 0, gesto = null, pesoGesto = 1, marcha = null, mirar = 0, teclear = 0, teclas = [0, 0], alcance = [0, 0], alza: levanta = 1 }) {
     const quieto = Math.max(sentar, dormir), sentado = sentar * (1 - dormir);
     const tg = golpe ? golpe.t : 9, doble = golpe?.tipo === 'medio';
     const peso = tramo(tg, 0, 0.05) * (1 - tramo(tg, 0.24, DURACION_GOLPE)), baja = tramo(tg, 0.05, IMPACTO);
@@ -424,7 +424,7 @@ export function crearDiseno(clave) {
         q.set(mezcla(p.x, h.x, quieto), alturaPie + p.y + 0.05 * Math.sin(Math.PI * quieto), mezcla(p.z - cuerpo.position.z, h.z + 0.03, quieto));
       }
       q.lerp(base.set(s * 0.14, alturaPie, h.z + 0.24), dormir);
-      if (teclear) q.lerp(base.set(s * 0.17, alturaPie + ALTO_TECLADO + 0.16 * (1 - teclas[s > 0 ? 0 : 1]), TECLADO - 0.10 - cuerpo.position.z), teclear);
+      if (teclear) q.lerp(base.set(s * (0.17 - 0.09 * alcance[s > 0 ? 0 : 1]), alturaPie + ALTO_TECLADO + 0.16 * (1 - teclas[s > 0 ? 0 : 1]), TECLADO - 0.10 + AL_ESPACIO * alcance[s > 0 ? 0 : 1] - cuerpo.position.z), teclear);
       const w = Math.max(pg, arrastrar);
       if (w > 0.001) {
         const abre = s * (doble || arrastrar > 0.1 ? 0.14 : 0.36 * (1 - baja));
@@ -433,7 +433,7 @@ export function crearDiseno(clave) {
         q.lerp(cuerpo.worldToLocal(destino), w);
       }
       eje.copy(q).sub(h); // nunca mas larga que un 25% de lo normal
-      const max = D.pata.l * (1.25 + 0.2 * pg + 0.6 * teclear) + 0.05;
+      const max = D.pata.l * (1.25 + 0.2 * pg + (0.6 + 0.5 * alcance[s > 0 ? 0 : 1]) * teclear) + 0.05;
       if (eje.length() > max) q.copy(h).addScaledVector(eje.normalize(), max);
       if (r) { h.lerp(polar(1.25, 0.8, s * HOMBRO.x), r); q.lerp(polar(2.45, 1.45, s * 0.13), r); }
       L.pieDel.position.copy(q); q.z -= 0.02; unir(L.brazo, h, q); L.hombro.position.copy(h);

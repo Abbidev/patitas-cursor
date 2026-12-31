@@ -18,7 +18,7 @@ contextBridge.exposeInMainWorld('nativo', {
   },
   listo: () => ipcRenderer.send('listo'),
   alGirarRueda: (f) => ipcRenderer.on('rueda', (_e, n) => f(n)),
-  alEscribir: (f) => ipcRenderer.on('tecla', () => f()),
+  alEscribir: (f) => ipcRenderer.on('tecla', (_e, espacio) => f(espacio)),
   alAparecer: (f) => ipcRenderer.on('aparecer', (_e, x, y) => f(x, y)),
   alConfigurar: (f) => ipcRenderer.on('config', (_e, c) => f(c)),
 });
