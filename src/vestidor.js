@@ -16,7 +16,7 @@ const escena = crearEscena($('#escenario'), { inclinacion: INCLINA, medio: [MEDI
 escena.medir(ANCHO, ALTO); escena.borde(3.8); // el mismo borde blanco que lleva la mascota
 const sonidos = crearSonidos(), pasos = crearPasos();
 const tarima = new THREE.Group(); escena.agregar(tarima);
-const partes = { tarima: crearLisa('tarima'), alfombra: crearLisa('alfombra'), aro: crearLisa('aro'), telon: crearCortina('telon'), ruedo: crearCortina('ruedo') };
+const partes = { tarima: crearLisa('tarima'), alfombra: crearLisa('alfombra'), aro: crearLisa('aro'), telon: crearCortina('telon', true), ruedo: crearCortina('ruedo') };
 tarima.add(...Object.values(partes).map((p) => p.objeto));
 
 // ---- Nubes

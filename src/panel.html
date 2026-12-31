@@ -14,7 +14,7 @@
   header .cerrar { margin-left: auto; align-self: flex-start; margin-top: 12px; }
   .cuerpo { flex: 1; min-height: 0; overflow-y: auto; padding: 0 14px; scrollbar-width: thin; scrollbar-color: var(--borde) transparent; }
   .grupo { background: var(--alto); border-radius: 9px; padding: 0 14px; margin-bottom: 9px; }
-  .fila { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 40px; border-top: 1px solid var(--linea); }
+  .fila { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 37px; border-top: 1px solid var(--linea); }
   .fila:first-child { border-top: 0; }
   .fila small { display: block; color: var(--gris); font-size: 12px; }
   .opciones { display: flex; }
@@ -30,7 +30,7 @@
   .varias button:hover:enabled { color: var(--tinta); }
   .varias [aria-pressed=true] { background: var(--elegido); color: var(--tinta); font-weight: 600; }
   .varias button:disabled { opacity: .5; }
-  .muestras.muchas { gap: 9px; }
+  .muestras.muchas { gap: 7px; }
   .muchas button { width: 21px; height: 21px; }
   .apagada { opacity: .5; }
   .medidor > span { width: 116px; }
@@ -62,6 +62,7 @@
       <label class="fila medidor"><span>Tamaño mascota</span><input type="range" data-rango="tamano"><output></output></label>
       <label class="fila medidor"><span>Tamaño puntero</span><input type="range" data-rango="tamanoPuntero"><output></output></label>
       <div class="fila"><span>Puntero</span><div class="opciones" data-clave="puntero"></div></div>
+      <div class="fila" id="fila-puntero"><span>Color puntero</span><div class="opciones muestras muchas" data-clave="colorPuntero"></div></div>
     </div>
     <div class="grupo">
       <label class="fila medidor"><span>Volumen</span><input type="range" data-rango="volumen"><output></output></label>

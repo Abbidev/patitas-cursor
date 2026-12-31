@@ -28,7 +28,7 @@ nativo.alConfigurar((c) => {
   lado = Math.round(unidad * MITAD * 2);
   medir(lado); escena.elegir(c.diseno); escena.gato.pintar(c.color); escena.vestir(c.cosmeticos); escena.teclado.pintar(c.teclado); sonidos.configurar(c);
   escena.borde(c.borde ? unidad * 0.1 : 0);
-  puntero.innerHTML = c.punteroReal ? '' : `<g transform="scale(${c.tamanoPuntero})">${PUNTEROS[c.puntero]}</g>`; // si Windows muestra el suyo, no se dibuja otro
+  puntero.innerHTML = c.punteroReal ? '' : `<g transform="scale(${c.tamanoPuntero})">${PUNTEROS[c.puntero](c.tinte)}</g>`; // si Windows muestra el suyo, no se dibuja otro
 });
 nativo.alAparecer((x, y) => { sale = { x, y }; }); // vuelve del vestidor y camina desde ahi hasta el mouse
 nativo.alGirarRueda((n) => {

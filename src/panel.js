@@ -44,9 +44,9 @@ function armar(opciones, rangos) {
   for (const caja of document.querySelectorAll('[data-clave]')) {
     const { clave } = caja.dataset; caja.setAttribute('role', 'radiogroup');
     caja.setAttribute('aria-label', caja.previousElementSibling.textContent);
-    for (const [valor, nombre] of opciones[clave]) {
+    for (const [valor, nombre, hex] of opciones[clave]) {
       const b = document.createElement('button'); b.setAttribute('role', 'radio'); b.valor = valor;
-      if (clave === 'color' || clave === 'teclado') { b.style.background = (clave === 'color' ? COLORES : TECLADOS)[valor]; b.title = nombre; b.setAttribute('aria-label', nombre); }
+      if (caja.classList.contains('muestras')) { b.style.background = hex ?? (clave === 'color' ? COLORES : TECLADOS)[valor]; b.title = nombre; b.setAttribute('aria-label', nombre); }
       else b.textContent = nombre;
       b.onclick = () => { panel.cambiar(clave, valor); if (clave === 'color' || clave === 'diseno') golpe = { tipo: 'izq', t: 0 }; if (clave === 'teclado') muestra = 2.6; };
       caja.append(b);
@@ -68,7 +68,7 @@ panel.alConfigurar((c, opciones, rangos) => {
   for (const k in inputs) inputs[k].checked = c[k];
   for (const i of document.querySelectorAll('[data-rango]')) { i.value = c[i.dataset.rango]; medidor(i); }
   for (const b of $('#sonidos').children) { b.setAttribute('aria-pressed', c[b.dataset.sonido]); b.disabled = !c.volumen || (b.dataset.sonido === 'sonidoTeclas' && !c.escribir); }
-  $('#fila-teclado').classList.toggle('apagada', !c.escribir); for (const b of $('#fila-teclado').querySelectorAll('button')) b.disabled = !c.escribir;
+  for (const [fila, si] of [['#fila-teclado', c.escribir], ['#fila-puntero', c.puntero !== 'no']]) { $(fila).classList.toggle('apagada', !si); for (const b of $(fila).querySelectorAll('button')) b.disabled = !si; }
   $('#pausar').textContent = c.pausado ? 'Reanudar' : 'Pausar'; $('.vista').classList.toggle('pausada', c.pausado);
   $('#nombre').textContent = opciones.diseno.find(([v]) => v === c.diseno)[1]; $('#estado').textContent = c.pausado ? 'En pausa' : 'Siguiendo tu mouse';
   escena.elegir(c.diseno); escena.gato.pintar(c.color); escena.vestir(c.cosmeticos); escena.teclado.pintar(c.teclado); escena.borde(c.borde ? 5 : 0);

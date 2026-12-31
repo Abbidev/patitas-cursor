@@ -42,13 +42,35 @@ export function crearLisa(nombre, linea = 0.026) {
   b.frustumCulled = false; m.add(b);
   return { objeto: m, pintar(color) { m.material.color.set(color).multiplyScalar(0.86); } }; // las luces suman mas de 1
 }
+// Patitas blancas a media transparencia. La tela se estira al cerrarse: los lugares se separan, pero cada patita conserva su forma
+function estampar(material, estira) {
+  material.onBeforeCompile = (s) => {
+    s.uniforms.uEstira = estira;
+    s.vertexShader = 'attribute vec2 tela; varying vec2 vTela;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vTela = tela;');
+    s.fragmentShader = `varying vec2 vTela; uniform float uEstira;
+      float ovalo(vec2 p, vec2 c, vec2 r) { return (length((p - c) / r) - 1.0) * min(r.x, r.y); }
+      float patita(vec2 p) {
+        float d = ovalo(p, vec2(0.0, -0.045), vec2(0.088, 0.066)); p.x = abs(p.x);
+        return min(d, min(ovalo(p, vec2(0.042, 0.092), vec2(0.032, 0.042)), ovalo(p, vec2(0.110, 0.035), vec2(0.030, 0.039))));
+      }\n` + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+      { const vec2 paso = vec2(0.50, 0.40); vec2 q = vTela / paso; float fila = floor(q.y); q.x += 0.5 * mod(fila, 2.0);
+        vec2 p = (fract(q) - 0.5) * paso * vec2(uEstira, 1.0); float g = mod(fila + floor(q.x), 2.0) < 0.5 ? 0.28 : -0.28;
+        float d = patita(mat2(cos(g), sin(g), -sin(g), cos(g)) * p), fino = 0.75 * fwidth(vTela.y) + 0.004;
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0), 0.5 * (1.0 - smoothstep(-fino, fino, d))); }`);
+  };
+}
 // Cortina redonda: abierta rodea la parte de atras; para cerrarla se estira el angulo hasta que las puntas se juntan adelante
 const ABIERTA = 0.57 * Math.PI; // hasta donde llega cada punta, medido desde atras (MEDIA en blender/vestidor.py)
-export function crearCortina(nombre) {
+export function crearCortina(nombre, patitas = false) {
   const lisa = crearLisa(nombre, 0.014), { position: p, normal: n } = lisa.objeto.geometry.attributes, a = p.array.slice(), b = n.array.slice();
   lisa.objeto.frustumCulled = false;
+  const estira = { value: 1 }, tela = new Float32Array(a.length / 3 * 2);
+  if (patitas) {
+    for (let i = 0, j = 0; i < a.length; i += 3) { tela[j++] = Math.atan2(a[i], -a[i + 2]) * 1.32; tela[j++] = a[i + 1]; } // 1.32: radio de la cortina
+    lisa.objeto.geometry.setAttribute('tela', new THREE.BufferAttribute(tela, 2)); estampar(lisa.objeto.material, estira);
+  }
   return { ...lisa, cerrar(k) { // 0 abierta, 1 cerrada
-    const s = 1 + k * (Math.PI / ABIERTA - 1);
+    const s = estira.value = 1 + k * (Math.PI / ABIERTA - 1);
     for (let i = 0; i < a.length; i += 3) {
       const g = Math.atan2(a[i], -a[i + 2]), r = Math.hypot(a[i], a[i + 2]), sen = Math.sin(g), cos = Math.cos(g), sen2 = Math.sin(g * s), cos2 = Math.cos(g * s);
       p.array[i] = r * sen2; p.array[i + 2] = -r * cos2;
