@@ -48,7 +48,7 @@ const esperar = (s) => new Promise((r) => setTimeout(r, s * 1000));
 
 vestidor.alConfigurar((c, catalogo) => {
   const primera = !cfg; cfg = c; if (primera) armar(catalogo);
-  sonidos.volumen(c.sonido); escena.elegir(c.diseno); escena.gato.pintar(c.color);
+  sonidos.configurar(c); escena.elegir(c.diseno); escena.gato.pintar(c.color);
   if (!cambiando) { puesto = { ...c.cosmeticos }; escena.vestir(puesto); }
   marcar(); if (primera) requestAnimationFrame(cuadro);
 });

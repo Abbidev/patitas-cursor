@@ -3,17 +3,21 @@ import { crearEscena } from './escena.js';
 import { crearPasos } from './pasos.js';
 import { DURACION_GOLPE } from './tiempos.js';
 import { COLORES_TECLADO } from './teclado.js';
+import { crearSonidos } from './sonidos.js';
 
 const COLORES = { naranja: '#f0ac70', gris: '#a6abb5', negro: '#5d5962', atigrado: '#c8ab88', blanco: '#fdf6ec' };
 const TECLADOS = { ...Object.fromEntries(Object.entries(COLORES_TECLADO).map(([k, [base]]) => [k, '#' + base.toString(16).padStart(6, '0')])), rgb: 'conic-gradient(#ff4d4d, #ffd83d, #4dff88, #3dc8ff, #a05cff, #ff4db8, #ff4d4d)' };
 const LLAVES = [
-  ['sonidoTeclas', 'Sonido del mini teclado'],
   ['escribir', 'Escribir con vos', 'No sabe qué teclas apretás'],
   ['textos', 'Rayitas al hacer click'],
   ['borde', 'Borde blanco'],
   ['esconder', 'Esconder en juegos'],
 ];
-const $ = (s) => document.querySelector(s), inputs = {};
+const SONIDOS = [ // llave, nombre, detalle y el que se escucha de muestra al prenderlo
+  ['sonidoClick', 'Clicks', 'Al hacer click', 'golpe'], ['sonidoScroll', 'Scroll', 'Al girar la rueda', 'rodar'],
+  ['sonidoTeclas', 'Teclado', 'Cuando el gatito escribe con vos', 'tecla'], ['sonidoOtros', 'Otros', 'Mareo, siesta y vestidor', 'despertar'],
+];
+const $ = (s) => document.querySelector(s), inputs = {}, sonidos = crearSonidos();
 let cfg = null, golpe = null, muestra = 0, teclear = 0, proxima = 0; // muestra: segundos que la mascota sigue escribiendo para mostrar el teclado
 
 for (const [clave, titulo, detalle] of LLAVES) {
@@ -24,9 +28,15 @@ for (const [clave, titulo, detalle] of LLAVES) {
   if (clave === 'escribir') { const f = document.createElement('div'); f.className = 'fila'; f.id = 'fila-teclado'; f.innerHTML = '<span>Teclado</span><div class="opciones muestras muchas" data-clave="teclado"></div>'; $('#llaves').append(f); }
 }
 
+for (const [clave, titulo, detalle, muestra] of SONIDOS) {
+  const b = document.createElement('button'); b.textContent = titulo; b.title = detalle; b.dataset.sonido = clave;
+  b.onclick = () => { const si = !cfg[clave]; panel.cambiar(clave, si); if (si) { sonidos.configurar({ ...cfg, [clave]: true }); sonidos.sonar(muestra); } };
+  $('#sonidos').append(b);
+}
+$('[data-rango=volumen]').onchange = (e) => { sonidos.configurar({ volumen: Number(e.target.value) }); sonidos.sonar('golpe'); }; // al soltar la barra se escucha como queda
 for (const i of document.querySelectorAll('[data-rango]')) i.oninput = () => { panel.cambiar(i.dataset.rango, Number(i.value)); medidor(i); };
-function medidor(i) { // 100% es el tamano normal
-  i.style.setProperty('--k', `${(i.value - i.min) / (i.max - i.min) * 100}%`); i.nextElementSibling.value = `${Math.round(i.value / i.normal * 100)}%`;
+function medidor(i) { // en los tamanos, 100% es el normal
+  i.style.setProperty('--k', `${(i.value - i.min) / (i.max - i.min) * 100}%`); i.nextElementSibling.value = `${Math.round(i.value / (i.dataset.rango === 'volumen' ? 1 : i.normal) * 100)}%`;
 }
 
 function armar(opciones, rangos) {
@@ -57,7 +67,7 @@ panel.alConfigurar((c, opciones, rangos) => {
   }
   for (const k in inputs) inputs[k].checked = c[k];
   for (const i of document.querySelectorAll('[data-rango]')) { i.value = c[i.dataset.rango]; medidor(i); }
-  inputs.sonidoTeclas.disabled = !c.escribir || c.sonido === 'no';
+  for (const b of $('#sonidos').children) { b.setAttribute('aria-pressed', c[b.dataset.sonido]); b.disabled = !c.volumen || (b.dataset.sonido === 'sonidoTeclas' && !c.escribir); }
   $('#fila-teclado').classList.toggle('apagada', !c.escribir); for (const b of $('#fila-teclado').querySelectorAll('button')) b.disabled = !c.escribir;
   $('#pausar').textContent = c.pausado ? 'Reanudar' : 'Pausar'; $('.vista').classList.toggle('pausada', c.pausado);
   $('#nombre').textContent = opciones.diseno.find(([v]) => v === c.diseno)[1]; $('#estado').textContent = c.pausado ? 'En pausa' : 'Siguiendo tu mouse';
