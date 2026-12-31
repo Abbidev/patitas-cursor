@@ -3,18 +3,18 @@
    El tema lo elige main.js (nativeTheme): "Sistema" sigue al de Windows. vestidor.js lee de aca los colores del probador. */
 :root {
   color-scheme: light;
-  --fondo: #f1e7d6; --alto: #fdf9f0; --linea: #e0d2ba; --tinta: #33211b; --gris: #74594e;
-  --accion: #5e3a27; --accion-encima: #734a34; --sobre: #fff8ea;
-  --elegido: #e6d6bb; --control: #74594e; --borde: #94796a; --halo: transparent;
-  --tela: #ee2a30; --dorado: #e2aa45; --tarima: #7a4d33; --alfombra: #fff3dc;
+  --fondo: #f6ead6; --alto: #fffaf0; --linea: #e3d1b4; --tinta: #33211b; --gris: #74594e;
+  --accion: #5b4270; --accion-encima: #6d5284; --sobre: #fff8ea;
+  --elegido: #ecd9b8; --control: #74594e; --borde: #94796a; --halo: transparent;
+  --tela: #8c6aa8; --dorado: #ecc277; --tarima: #a56b43; --alfombra: #fff0d6;
 }
 @media (prefers-color-scheme: dark) {
   :root {
     color-scheme: dark;
-    --fondo: #1b1c21; --alto: #272930; --linea: #3a3d47; --tinta: #f3f2f6; --gris: #b0b2bd;
-    --accion: #e9b54c; --accion-encima: #f4c668; --sobre: #241a06;
-    --elegido: #4b4f5c; --control: #d6d8df; --borde: #868a98; --halo: #fff;
-    --tela: #9152ff; --dorado: #efb949; --tarima: #3a3d47; --alfombra: #d9dae2;
+    --fondo: #2b211e; --alto: #3a2d28; --linea: #50403a; --tinta: #fbf1e4; --gris: #c9b5a6;
+    --accion: #cdb0e6; --accion-encima: #dac3ee; --sobre: #251a30;
+    --elegido: #5d4a42; --control: #e8d9c8; --borde: #9a8274; --halo: #fff8ec;
+    --tela: #8465a4; --dorado: #e0aa55; --tarima: #7c4f35; --alfombra: #ecd9ba;
   }
 }
 * { box-sizing: border-box; }
@@ -24,7 +24,7 @@ body { font: 14px/1.35 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-ser
 h1 { margin: 0; font-size: 21px; font-weight: 600; line-height: 1.25; }
 button { font: inherit; color: inherit; cursor: inherit; margin: 0; background: none; border: 0; }
 :focus-visible { outline: 2px solid var(--tinta); outline-offset: 2px; }
-.ventana { background: var(--fondo); border: 1px solid var(--linea); border-radius: 12px; overflow: hidden; }
+.ventana { background: var(--fondo); border: 2px solid #2a1815; outline: 3px solid #fff; border-radius: 12px; overflow: hidden; } /* linea oscura y borde blanco, como la mascota */
 .principal { background: var(--accion); color: var(--sobre); font-weight: 600; border-radius: 7px; padding: 7px 16px; }
 .principal:hover { background: var(--accion-encima); }
 .secundario { border: 1px solid var(--borde); border-radius: 7px; padding: 5px 14px; }
