@@ -7,13 +7,13 @@ import { crearPieza, crearLisa, crearCortina } from './piezas.js';
 
 const NOMBRES = { chef: 'Gorro de chef', dormir: 'Gorro de dormir', corona: 'Corona', mono: 'Moño', anteojos: 'Anteojos' };
 const SECCIONES = { todo: 'Todo', cabeza: 'Gorros', mono: 'Moños', cara: 'Anteojos' };
-const ANCHO = 210, ALTO = 230, ARRIBA = 76, CX = ANCHO / 2, INCLINA = 0.36, MEDIO = 2.0; // MEDIO: unidades del centro al costado
+const ANCHO = 252, ALTO = 276, ARRIBA = 91, CX = ANCHO / 2, INCLINA = 0.36, MEDIO = 2.0; // MEDIO: unidades del centro al costado
 const $ = (s) => document.querySelector(s), limitar = (v, a, b) => Math.max(a, Math.min(b, v));
 const tramo = (v, a, b) => { const k = limitar((v - a) / (b - a), 0, 1); return k * k * (3 - 2 * k); };
 const rebote = (k) => 1 + 2.7 * (k - 1) ** 3 + 1.7 * (k - 1) ** 2; // de 0 a 1, pasandose de largo como un resorte
 
 const escena = crearEscena($('#escenario'), { inclinacion: INCLINA, medio: [MEDIO, MEDIO * ALTO / ANCHO], centro: [0, 1.0, 0] });
-escena.medir(ANCHO, ALTO); escena.borde(3.2); // el mismo borde blanco que lleva la mascota
+escena.medir(ANCHO, ALTO); escena.borde(3.8); // el mismo borde blanco que lleva la mascota
 const sonidos = crearSonidos(), pasos = crearPasos();
 const tarima = new THREE.Group(); escena.agregar(tarima);
 const partes = { tarima: crearLisa('tarima'), alfombra: crearLisa('alfombra'), aro: crearLisa('aro'), telon: crearCortina('telon'), ruedo: crearCortina('ruedo') };
@@ -35,8 +35,9 @@ pintar(); matchMedia('(prefers-color-scheme: dark)').addEventListener('change', 
 function nube(y, z, fuerza, cuantas) {
   let i = 0;
   for (const n of nubes) if (n.t > 0.7 && i < cuantas) {
-    const a = i++ / cuantas * 2 * Math.PI + Math.random() * 0.4;
-    Object.assign(n, { t: -Math.random() * 0.06, dura: 0.42 + Math.random() * 0.22, r: fuerza * (0.26 + Math.random() * 0.16), y, z, vx: Math.cos(a) * fuerza * 1.25, vy: Math.sin(a) * fuerza * 0.95 });
+    const a = i / cuantas * 2 * Math.PI + Math.random() * 0.4, centro = i++ % 2; // unas llenan el medio y otras se abren, como una bocanada de humo
+    const lejos = fuerza * (centro ? 0.45 : 1.15);
+    Object.assign(n, { t: -Math.random() * 0.06, dura: 0.46 + Math.random() * 0.24, r: fuerza * (centro ? 0.42 + Math.random() * 0.14 : 0.24 + Math.random() * 0.16), y, z, vx: Math.cos(a) * lejos, vy: Math.sin(a) * lejos * 0.8 });
   }
 }
 
@@ -57,7 +58,6 @@ vestidor.alAbrir(() => {
   estado();
   const chico = { opacity: 0, transform: 'scale(.6) translateX(-30px)' };
   $('#cartel').animate([chico, { ...chico, offset: 0.35 }, { opacity: 1, transform: 'scale(1.04)', offset: 0.8 }, { opacity: 1, transform: 'none' }], { duration: 620, easing: 'ease-out' });
-  $('#puf').animate([{ opacity: 0, transform: 'scale(.2) rotate(-14deg)' }, { opacity: 1, transform: 'scale(1.15) rotate(4deg)', offset: 0.3 }, { opacity: 1, transform: 'scale(1)', offset: 0.75 }, { opacity: 0, transform: 'scale(1.1)' }], { duration: 760, easing: 'ease-out' });
   nube(0.9, 1.3, 1.25, 20); sonidos.sonar('puf');
 });
 function estado() {
@@ -112,7 +112,7 @@ async function vestir(nueva) {
 // ---- Entrar y salir
 addEventListener('pointermove', (e) => { puntero = { x: e.clientX, y: e.clientY }; });
 document.documentElement.addEventListener('pointerleave', () => { puntero = null; });
-const sobreTarima = () => puntero && Math.abs(puntero.x - CX) < 71 && puntero.y > ARRIBA + 50 && puntero.y < ARRIBA + 227;
+const sobreTarima = () => puntero && Math.abs(puntero.x - CX) < 85 && puntero.y > ARRIBA + 60 && puntero.y < ARRIBA + 272;
 function entrar() { adentro = true; entra = 0; contento = t; vestidor.atrapar(); estado(); nube(0.55, 1.2, 0.6, 9); sonidos.sonar('puf'); }
 async function salir() {
   if (saliendo) return;
@@ -149,7 +149,7 @@ function cuadro(ms) {
   const { gato } = escena; entra = adentro ? Math.min(1, entra + dt / 0.45) : 0;
   gato.raiz.visible = adentro && entra > 0.12 && cierre < 1; // cerrada no se ve, ni por arriba
   if (gato.raiz.visible) {
-    const lado = puntero ? limitar((puntero.x - CX) / 260, -1, 1) : 0, r = 0.10 + lado * 0.20, u = t - contento, salto = u > 0 && u < 0.5 ? Math.sin(u / 0.5 * Math.PI) : 0;
+    const lado = puntero ? limitar((puntero.x - CX) / 310, -1, 1) : 0, r = 0.10 + lado * 0.20, u = t - contento, salto = u > 0 && u < 0.5 ? Math.sin(u / 0.5 * Math.PI) : 0;
     gato.raiz.rotation.y = r;
     gato.posar({ t, faseCola: t * 2.4, marcha: pasos.paso({ x: 0, z: 0 }, r, gato.reposo, 0, dt), mirar: lado * 0.3, alza: 0.4, feliz: u < 1.3 ? 1 : 0, parpadeo: u > 1.3 && t % 3.7 < 0.13, objetivo: { x: Math.sin(r) * 0.66, z: Math.cos(r) * 0.66 } });
     gato.raiz.position.set(0, 0.02 + 0.22 * salto + 0.8 * (1 - tramo(entra, 0.1, 0.8)), -0.05);

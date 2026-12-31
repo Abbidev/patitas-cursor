@@ -47,7 +47,7 @@ module.exports = function prueba({ ventanas, listas, guardian, juego, abrirPanel
     { const espera = (ms) => new Promise((r) => setTimeout(r, ms)), js = (c) => elVestidor().webContents.executeJavaScript(c);
       const leer = () => JSON.parse(fs.readFileSync(path.join(app.getPath('userData'), 'config.json'), 'utf8'));
       const gatos = async () => (await Promise.all(ventanas.map((v) => v.webContents.executeJavaScript('window.diagnostico().visible')))).join(' ');
-      const entrar = "dispatchEvent(new PointerEvent('pointermove', { clientX: 105, clientY: 230 }))";
+      const entrar = "dispatchEvent(new PointerEvent('pointermove', { clientX: 126, clientY: 275 }))";
       const tarda = Date.now(); await abrirVestidor(); console.log('vestidor: abre en', Date.now() - tarda, 'ms'); await espera(1200);
       fs.writeFileSync(path.join(process.env.GATITO_PRUEBA, 'vestidor.png'), (await elVestidor().webContents.capturePage()).toPNG());
       await js(entrar); await espera(900); console.log('vestidor: adentro', JSON.stringify(await js('diagnostico()')), '| en pantalla', await gatos());

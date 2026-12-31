@@ -188,7 +188,7 @@ const alternarPanel = () => { if (panel?.isVisible()) panel.hide(); else if (Dat
 
 // ---- Vestidor: mientras la mascota esta adentro, las otras ventanas dibujan solo el puntero
 const enviarVestidor = () => vestidor.webContents.send('vestidor', config, CATALOGO);
-const ANCHO_VESTIDOR = 496, ALTO_VESTIDOR = 312;
+const ANCHO_VESTIDOR = 595, ALTO_VESTIDOR = 375;
 async function crearVestidor() {
   vestidor = new BrowserWindow({
     width: ANCHO_VESTIDOR, height: ALTO_VESTIDOR, show: false, frame: false, transparent: true, resizable: false, maximizable: false, fullscreenable: false, hasShadow: false,

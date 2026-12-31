@@ -7,7 +7,6 @@
   --accion: #5e3a27; --accion-encima: #734a34; --sobre: #fff8ea;
   --elegido: #e6d6bb; --control: #74594e; --borde: #94796a; --halo: transparent;
   --tela: #ee2a30; --dorado: #e2aa45; --tarima: #7a4d33; --alfombra: #fff3dc;
-  --trazo: #2a1815;
 }
 @media (prefers-color-scheme: dark) {
   :root {
