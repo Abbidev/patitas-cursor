@@ -32,15 +32,20 @@ export function crearPieza(nombre, linea = 0.018) {
   for (const m of grupo.children) m.frustumCulled = false;
   return grupo;
 }
-// Pieza lisa, sin linea oscura: el color se le pone despues, segun el tema
-export function crearLisa(nombre) {
-  const m = new THREE.Mesh(geometria(nombre), new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }));
-  return { objeto: m, pintar(color) { m.material.color.set(color).multiplyScalar(0.8); } }; // las luces suman mas de 1
+// Pieza del probador: misma luz calida y misma linea oscura que el gatito. El color se le pone despues, segun el tema
+const rampaCalida = new Uint8Array(64 * 4);
+for (let i = 0; i < 64; i++) { const k = THREE.MathUtils.smoothstep(i / 63, 0.42, 0.92); rampaCalida.set([92 + 163 * k, 66 + 189 * k, 74 + 181 * k, 255], i * 4); }
+const luzCalida = new THREE.DataTexture(rampaCalida, 64, 1);
+luzCalida.magFilter = luzCalida.minFilter = THREE.LinearFilter; luzCalida.needsUpdate = true;
+export function crearLisa(nombre, linea = 0.026) {
+  const g = geometria(nombre), m = new THREE.Mesh(g, new THREE.MeshToonMaterial({ gradientMap: luzCalida, side: THREE.DoubleSide })), b = new THREE.Mesh(g, borde(linea));
+  b.frustumCulled = false; m.add(b);
+  return { objeto: m, pintar(color) { m.material.color.set(color).multiplyScalar(0.86); } }; // las luces suman mas de 1
 }
 // Cortina redonda: abierta rodea la parte de atras; para cerrarla se estira el angulo hasta que las puntas se juntan adelante
 const ABIERTA = 0.57 * Math.PI; // hasta donde llega cada punta, medido desde atras (MEDIA en blender/vestidor.py)
 export function crearCortina(nombre) {
-  const lisa = crearLisa(nombre), { position: p, normal: n } = lisa.objeto.geometry.attributes, a = p.array.slice(), b = n.array.slice();
+  const lisa = crearLisa(nombre, 0.014), { position: p, normal: n } = lisa.objeto.geometry.attributes, a = p.array.slice(), b = n.array.slice();
   lisa.objeto.frustumCulled = false;
   return { ...lisa, cerrar(k) { // 0 abierta, 1 cerrada
     const s = 1 + k * (Math.PI / ABIERTA - 1);
