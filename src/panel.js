@@ -2,8 +2,10 @@
 import { crearEscena } from './escena.js';
 import { crearPasos } from './pasos.js';
 import { DURACION_GOLPE } from './tiempos.js';
+import { COLORES_TECLADO } from './teclado.js';
 
 const COLORES = { naranja: '#f0ac70', gris: '#a6abb5', negro: '#5d5962', atigrado: '#c8ab88', blanco: '#fdf6ec' };
+const TECLADOS = { ...Object.fromEntries(Object.entries(COLORES_TECLADO).map(([k, [base]]) => [k, '#' + base.toString(16).padStart(6, '0')])), rgb: 'conic-gradient(#ff4d4d, #ffd83d, #4dff88, #3dc8ff, #a05cff, #ff4db8, #ff4d4d)' };
 const LLAVES = [
   ['sonidoTeclas', 'Sonido del mini teclado'],
   ['escribir', 'Escribir con vos', 'No sabe qué teclas apretás'],
@@ -12,13 +14,14 @@ const LLAVES = [
   ['esconder', 'Esconder en juegos'],
 ];
 const $ = (s) => document.querySelector(s), inputs = {};
-let cfg = null, golpe = null;
+let cfg = null, golpe = null, muestra = 0, teclear = 0, proxima = 0; // muestra: segundos que la mascota sigue escribiendo para mostrar el teclado
 
 for (const [clave, titulo, detalle] of LLAVES) {
   const l = document.createElement('label'); l.className = 'fila llave';
   l.innerHTML = `<span>${titulo}${detalle ? `<small>${detalle}</small>` : ''}</span><input type="checkbox" role="switch">`;
   inputs[clave] = l.lastChild; inputs[clave].onchange = (e) => panel.cambiar(clave, e.target.checked);
   $('#llaves').append(l);
+  if (clave === 'escribir') { const f = document.createElement('div'); f.className = 'fila'; f.id = 'fila-teclado'; f.innerHTML = '<span>Teclado</span><div class="opciones muestras muchas" data-clave="teclado"></div>'; $('#llaves').append(f); }
 }
 
 for (const i of document.querySelectorAll('[data-rango]')) i.oninput = () => { panel.cambiar(i.dataset.rango, Number(i.value)); medidor(i); };
@@ -33,9 +36,9 @@ function armar(opciones, rangos) {
     caja.setAttribute('aria-label', caja.previousElementSibling.textContent);
     for (const [valor, nombre] of opciones[clave]) {
       const b = document.createElement('button'); b.setAttribute('role', 'radio'); b.valor = valor;
-      if (clave === 'color') { b.style.background = COLORES[valor]; b.title = nombre; b.setAttribute('aria-label', nombre); }
+      if (clave === 'color' || clave === 'teclado') { b.style.background = (clave === 'color' ? COLORES : TECLADOS)[valor]; b.title = nombre; b.setAttribute('aria-label', nombre); }
       else b.textContent = nombre;
-      b.onclick = () => { panel.cambiar(clave, valor); if (clave === 'color' || clave === 'diseno') golpe = { tipo: 'izq', t: 0 }; };
+      b.onclick = () => { panel.cambiar(clave, valor); if (clave === 'color' || clave === 'diseno') golpe = { tipo: 'izq', t: 0 }; if (clave === 'teclado') muestra = 2.6; };
       caja.append(b);
     }
     caja.onkeydown = (e) => { // con las flechas se pasa de una opcion a otra
@@ -55,9 +58,10 @@ panel.alConfigurar((c, opciones, rangos) => {
   for (const k in inputs) inputs[k].checked = c[k];
   for (const i of document.querySelectorAll('[data-rango]')) { i.value = c[i.dataset.rango]; medidor(i); }
   inputs.sonidoTeclas.disabled = !c.escribir || c.sonido === 'no';
+  $('#fila-teclado').classList.toggle('apagada', !c.escribir); for (const b of $('#fila-teclado').querySelectorAll('button')) b.disabled = !c.escribir;
   $('#pausar').textContent = c.pausado ? 'Reanudar' : 'Pausar'; $('.vista').classList.toggle('pausada', c.pausado);
   $('#nombre').textContent = opciones.diseno.find(([v]) => v === c.diseno)[1]; $('#estado').textContent = c.pausado ? 'En pausa' : 'Siguiendo tu mouse';
-  escena.elegir(c.diseno); escena.gato.pintar(c.color); escena.vestir(c.cosmeticos); escena.borde(c.borde ? 5 : 0);
+  escena.elegir(c.diseno); escena.gato.pintar(c.color); escena.vestir(c.cosmeticos); escena.teclado.pintar(c.teclado); escena.borde(c.borde ? 5 : 0);
   if (animar) requestAnimationFrame(cuadro);
 });
 $('#vestidor').onclick = () => panel.vestidor();
@@ -72,7 +76,9 @@ function cuadro(ms) { // la ventana escondida no pide cuadros, asi que no gasta
   const t = ms / 1000, dt = Math.min(0.05, Math.max(0.001, t - antes)); antes = t;
   if (golpe && (golpe.t += dt) > DURACION_GOLPE) golpe = null;
   const { gato } = escena, r = 0.45, marcha = pasos.paso({ x: 0, z: 0 }, r, gato.reposo, 1, dt);
-  gato.raiz.rotation.y = r; escena.teclado.paso(dt, 0); escena.accesorios(0, 0, [0, 0]);
-  gato.posar({ t, faseCola: t * 1.8, sentar: golpe ? 0.3 : 1, golpe, feliz: golpe ? 1 : 0, marcha, parpadeo: t % 3.7 < 0.13, girar: Math.sin(t * 0.6) * 0.3, objetivo: { x: Math.sin(r) * 0.66, z: Math.cos(r) * 0.66 } });
+  gato.raiz.rotation.y = r; muestra -= dt; proxima -= dt; teclear += ((muestra > 0 ? 1 : 0) - teclear) * (1 - Math.exp(-14 * dt)); if (teclear < 0.005) teclear = 0;
+  if (muestra > 0.3 && proxima < 0) { escena.teclado.apretar(); proxima = 0.13 + Math.random() * 0.08; }
+  const teclas = escena.teclado.paso(dt, teclear); $('canvas').style.marginTop = `${-16 * teclear}px`; // sube para que entre el teclado escena.accesorios(0, 0, [0, 0]);
+  gato.posar({ t, faseCola: t * 1.8, sentar: golpe ? 0.3 : 1, golpe, teclear, teclas, feliz: golpe ? 1 : 0, marcha, parpadeo: t % 3.7 < 0.13, girar: Math.sin(t * 0.6) * 0.3, objetivo: { x: Math.sin(r) * 0.66, z: Math.cos(r) * 0.66 } });
   escena.dibujar();
 }

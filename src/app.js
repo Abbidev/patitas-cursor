@@ -26,7 +26,7 @@ let rumbo = 0, andar = 0, sentar = 0, dormir = 0, arrastrar = 0, bola = 0, mareo
 nativo.alConfigurar((c) => {
   cfg = c; unidad = c.tamano;
   lado = Math.round(unidad * MITAD * 2);
-  medir(lado); escena.elegir(c.diseno); escena.gato.pintar(c.color); escena.vestir(c.cosmeticos); sonidos.volumen(c.sonido);
+  medir(lado); escena.elegir(c.diseno); escena.gato.pintar(c.color); escena.vestir(c.cosmeticos); escena.teclado.pintar(c.teclado); sonidos.volumen(c.sonido);
   escena.borde(c.borde ? unidad * 0.1 : 0);
   puntero.innerHTML = c.punteroReal ? '' : `<g transform="scale(${c.tamanoPuntero})">${PUNTEROS[c.puntero]}</g>`; // si Windows muestra el suyo, no se dibuja otro
 });

@@ -10,12 +10,13 @@ const ATAJO = 'Control+Alt+G';
 const COLORES = { naranja: 'Naranja', gris: 'Gris', negro: 'Negro', atigrado: 'Atigrado', blanco: 'Blanco' };
 const DISENOS = { H: 'Gatito', D: 'Low-poly' };
 const PUNTEROS = { redondo: 'Redondo', flecha: 'Flecha', no: 'Ninguno' };
+const TECLADOS = { rosa: 'Rosa', rojo: 'Rojo', amarillo: 'Amarillo', verde: 'Verde', celeste: 'Celeste', gris: 'Gris claro', negro: 'Negro', rgb: 'RGB, cambia de colores' };
 const TEMAS = { sistema: 'Sistema', claro: 'Claro', oscuro: 'Oscuro' };
 const SONIDOS = { no: 'No', bajo: 'Bajo', medio: 'Medio' };
 const RANGOS = { tamano: [18, 60, 34, 1], tamanoPuntero: [0.4, 2, 1, 0.05] }; // minimo, maximo, normal y paso
 const CATALOGO = { cabeza: ['chef', 'dormir', 'corona'], mono: ['mono'], cara: ['anteojos'] }; // uno por lugar
 
-let config = { version: 2, diseno: 'H', color: 'naranja', tamano: 34, puntero: 'redondo', tamanoPuntero: 0.75, cosmeticos: {}, borde: true, escribir: true, sonidoTeclas: true, sonido: 'bajo', textos: true, esconder: true, tema: 'sistema' };
+let config = { version: 2, diseno: 'H', color: 'naranja', tamano: 34, puntero: 'redondo', tamanoPuntero: 0.75, cosmeticos: {}, borde: true, escribir: true, teclado: 'rosa', sonidoTeclas: true, sonido: 'bajo', textos: true, esconder: true, tema: 'sistema' };
 let ventanas = [], oculta, listas = new Set(), pausado = false, enJuego = false, punteroReal = false, escuchar = () => true, tray, guardian, panel, vestidor, capturado = false, menuCorto;
 const quieto = () => pausado || enJuego; // no se dibuja ni se lee el mouse
 const rutaConfig = () => path.join(app.getPath('userData'), 'config.json');
@@ -32,7 +33,7 @@ function iniciar() {
     if (guardada.punto === false && !guardada.puntero) config.puntero = 'no'; // antes era solo mostrar u ocultar el punto
     delete config.punto; if (!PUNTEROS[config.puntero]) config.puntero = 'redondo';
     for (const k in RANGOS) if (!enRango(k, config[k])) config[k] = RANGOS[k][2];
-    config.cosmeticos = limpiar(config.cosmeticos); if (!TEMAS[config.tema]) config.tema = 'sistema';
+    config.cosmeticos = limpiar(config.cosmeticos); if (!TEMAS[config.tema]) config.tema = 'sistema'; if (!TECLADOS[config.teclado]) config.teclado = 'rosa';
     config.version = 2;
   } catch {}
   ponerTema();
@@ -157,7 +158,7 @@ function menu() {
 }
 
 const lista = (mapa, conv = (x) => x) => Object.entries(mapa).map(([k, nombre]) => [conv(k), nombre]);
-const OPCIONES = { diseno: lista(DISENOS), color: lista(COLORES), puntero: lista(PUNTEROS), sonido: lista(SONIDOS), tema: lista(TEMAS) };
+const OPCIONES = { diseno: lista(DISENOS), color: lista(COLORES), puntero: lista(PUNTEROS), sonido: lista(SONIDOS), tema: lista(TEMAS), teclado: lista(TECLADOS) };
 const LLAVES = ['borde', 'textos', 'escribir', 'sonidoTeclas', 'esconder'];
 const enviarPanel = () => panel.webContents.send('panel', { ...config, pausado }, OPCIONES, RANGOS);
 const enRango = (k, v) => typeof v === 'number' && v >= RANGOS[k][0] && v <= RANGOS[k][1];
