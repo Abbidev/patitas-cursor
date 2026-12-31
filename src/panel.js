@@ -78,7 +78,8 @@ function cuadro(ms) { // la ventana escondida no pide cuadros, asi que no gasta
   const { gato } = escena, r = 0.45, marcha = pasos.paso({ x: 0, z: 0 }, r, gato.reposo, 1, dt);
   gato.raiz.rotation.y = r; muestra -= dt; proxima -= dt; teclear += ((muestra > 0 ? 1 : 0) - teclear) * (1 - Math.exp(-14 * dt)); if (teclear < 0.005) teclear = 0;
   if (muestra > 0.3 && proxima < 0) { escena.teclado.apretar(); proxima = 0.13 + Math.random() * 0.08; }
-  const teclas = escena.teclado.paso(dt, teclear); $('canvas').style.marginTop = `${-16 * teclear}px`; // sube para que entre el teclado escena.accesorios(0, 0, [0, 0]);
+  const teclas = escena.teclado.paso(dt, teclear); $('canvas').style.marginTop = `${-16 * teclear}px`;
+  escena.accesorios(0, 0, [0, 0]);
   gato.posar({ t, faseCola: t * 1.8, sentar: golpe ? 0.3 : 1, golpe, teclear, teclas, feliz: golpe ? 1 : 0, marcha, parpadeo: t % 3.7 < 0.13, girar: Math.sin(t * 0.6) * 0.3, objetivo: { x: Math.sin(r) * 0.66, z: Math.cos(r) * 0.66 } });
   escena.dibujar();
 }
