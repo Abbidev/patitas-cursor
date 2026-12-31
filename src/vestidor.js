@@ -35,9 +35,8 @@ pintar(); matchMedia('(prefers-color-scheme: dark)').addEventListener('change', 
 function nube(y, z, fuerza, cuantas) {
   let i = 0;
   for (const n of nubes) if (n.t > 0.7 && i < cuantas) {
-    const a = i / cuantas * 2 * Math.PI + Math.random() * 0.4, centro = i++ % 2; // unas llenan el medio y otras se abren, como una bocanada de humo
-    const lejos = fuerza * (centro ? 0.45 : 1.15);
-    Object.assign(n, { t: -Math.random() * 0.06, dura: 0.46 + Math.random() * 0.24, r: fuerza * (centro ? 0.42 + Math.random() * 0.14 : 0.24 + Math.random() * 0.16), y, z, vx: Math.cos(a) * lejos, vy: Math.sin(a) * lejos * 0.8 });
+    const a = i++ / cuantas * 2 * Math.PI + Math.random() * 0.4;
+    Object.assign(n, { t: -Math.random() * 0.06, dura: 0.42 + Math.random() * 0.22, r: fuerza * (0.26 + Math.random() * 0.16), y, z, vx: Math.cos(a) * fuerza * 1.25, vy: Math.sin(a) * fuerza * 0.95 });
   }
 }
 
