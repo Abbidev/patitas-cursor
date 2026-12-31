@@ -30,7 +30,6 @@ export const EFECTOS = {
   tecla(c, s) { const v = 0.85 + Math.random() * 0.3; ruido(c, s, { frec: 2300 * v, dur: 0.018, vol: 0.16, q: 1.5 }); tono(c, s, { de: 520 * v, a: 300, dur: 0.025, vol: 0.05 }); },
   puf(c, s) { ruido(c, s, { frec: 520, dur: 0.22, vol: 0.55, q: 0.6 }); tono(c, s, { de: 180, a: 520, dur: 0.13, vol: 0.28 }); tono(c, s, { tipo: 'triangle', de: 620, a: 980, dur: 0.10, vol: 0.10, cuando: 0.12 }); },
   cortina(c, s) { for (let i = 0; i < 7; i++) ruido(c, s, { frec: 1500 + i * 190, dur: 0.07, vol: 0.12, q: 1.2, cuando: i * 0.045 }); },
-  brillo(c, s) { [1320, 1760, 2090, 2640].forEach((f, i) => tono(c, s, { de: f, a: f * 1.01, dur: 0.28, vol: 0.09, cuando: i * 0.07 })); },
   dormir(c, s) { for (let i = 0; i < 30; i++) ruido(c, s, { frec: 130, dur: 0.045, vol: 0.5 * Math.sin((i + 1) / 31 * Math.PI), cuando: i * 0.045 }); },
   despertar(c, s) { tono(c, s, { tipo: 'triangle', de: 420, a: 760, dur: 0.16, vol: 0.16 }); },
 };

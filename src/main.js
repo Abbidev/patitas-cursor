@@ -188,13 +188,17 @@ const alternarPanel = () => { if (panel?.isVisible()) panel.hide(); else if (Dat
 
 // ---- Vestidor: mientras la mascota esta adentro, las otras ventanas dibujan solo el puntero
 const enviarVestidor = () => vestidor.webContents.send('vestidor', config, CATALOGO);
+const ANCHO_VESTIDOR = 496, ALTO_VESTIDOR = 312;
 async function crearVestidor() {
   vestidor = new BrowserWindow({
-    width: 908, height: 548, show: false, frame: false, transparent: true, resizable: false, maximizable: false, fullscreenable: false, hasShadow: false,
+    width: ANCHO_VESTIDOR, height: ALTO_VESTIDOR, show: false, frame: false, transparent: true, resizable: false, maximizable: false, fullscreenable: false, hasShadow: false,
     skipTaskbar: true, alwaysOnTop: true, title: 'Vestidor', icon: icono(),
     webPreferences: { preload: path.join(__dirname, 'vestidor-preload.js'), autoplayPolicy: 'no-user-gesture-required' },
   });
   const v = vestidor;
+  // Con el nivel comun, Windows lo deja detras de otras ventanas al volver con Alt+Tab, con la mascota adentro
+  v.setAlwaysOnTop(true, 'screen-saver');
+  v.on('minimize', () => { v.restore(); v.hide(); }); // "mostrar escritorio": se cierra y la mascota vuelve
   v.webContents.on('console-message', (e) => { if (e.level === 'error') console.error('[vestidor]', e.message); });
   for (const ev of ['closed', 'hide']) v.on(ev, liberar);
   v.webContents.on('render-process-gone', () => v.destroy());
@@ -206,7 +210,7 @@ async function abrirVestidor() {
   if (!vestidor || vestidor.isDestroyed()) await crearVestidor();
   panel?.hide(); if (vestidor.isVisible()) return vestidor.focus();
   const a = screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).workArea;
-  vestidor.setBounds({ width: 908, height: 548, x: Math.round(a.x + (a.width - 908) / 2), y: Math.round(a.y + (a.height - 548) / 2) });
+  vestidor.setBounds({ width: ANCHO_VESTIDOR, height: ALTO_VESTIDOR, x: a.x + a.width - ANCHO_VESTIDOR - 4, y: a.y + a.height - ALTO_VESTIDOR - 4 }); // en la esquina, cerca del reloj
   enviarVestidor(); vestidor.show(); vestidor.focus(); vestidor.webContents.send('abrir');
 }
 function cerrarVestidor() { if (vestidor && !vestidor.isDestroyed() && vestidor.isVisible()) vestidor.hide(); }
