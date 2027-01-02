@@ -1,6 +1,6 @@
 // Escucha la rueda y si se aprieta una tecla, con Raw Input: solo lee, no se mete en el camino.
-// Del teclado mira que hubo una pulsacion y si fue el espacio, para que la mascota toque el suyo. Cual fue el resto no se
-// averigua, y nada se guarda ni sale de la app.
+// Del teclado avisa que hubo una pulsacion y si fue el espacio, para que la mascota toque el suyo. Para no contar de nuevo una
+// tecla mantenida recuerda cuales estan apretadas en este momento, y las olvida al soltarlas. Nada de eso se guarda ni sale de aca.
 const koffi = require('koffi');
 const user32 = koffi.load('user32.dll');
 koffi.struct('RAWINPUTDEVICE', { pagina: 'uint16_t', uso: 'uint16_t', flags: 'uint32_t', ventana: 'intptr_t' });
@@ -9,16 +9,17 @@ const GetRawInputData = user32.func('uint32_t __stdcall GetRawInputData(intptr_t
 
 module.exports = function escuchar(ventana, alGirar, alEscribir) {
   const hwnd = ventana.getNativeWindowHandle().readBigInt64LE();
-  const datos = Buffer.alloc(128);
+  const datos = Buffer.alloc(128), apretadas = new Set();
   ventana.hookWindowMessage(0x00ff, (_w, l) => { // WM_INPUT
     const tam = [datos.length];
     const n = GetRawInputData(l.readBigInt64LE(), 0x10000003, datos, tam, 24);
     if (n < 32 || n > datos.length) return;
     if (datos.readUInt32LE(0) === 1) { // teclado: el bit 0 de las banderas es "solto"
       const apreto = !(datos.readUInt16LE(26) & 1);
-      const espacio = datos.readUInt16LE(30) === 0x20; // solo se pregunta por esta
+      const tecla = datos.readUInt16LE(30) | (datos.readUInt16LE(26) & 2) << 15; // ese bit distingue la tecla derecha de la izquierda
       datos.fill(0);
-      if (apreto) alEscribir(espacio);
+      if (!apreto) apretadas.delete(tecla);
+      else if (!apretadas.has(tecla)) { apretadas.add(tecla); alEscribir(tecla === 0x20); } // mantenida, Windows la repite: cuenta una sola vez
       return;
     }
     if (datos.readUInt32LE(0) !== 0) return;
@@ -29,7 +30,7 @@ module.exports = function escuchar(ventana, alGirar, alEscribir) {
   let conTeclas = false;
   return (rueda, teclas) => {
     const ok = pedir(2, rueda);
-    if (teclas !== conTeclas) { conTeclas = teclas; pedir(6, teclas); }
+    if (teclas !== conTeclas) { conTeclas = teclas; apretadas.clear(); pedir(6, teclas); }
     return ok;
   };
 };
