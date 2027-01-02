@@ -1,19 +1,19 @@
 // Que se puede poner la mascota y como se engancha. Un cosmetico por lugar.
 import * as THREE from 'three';
-import { crearPieza } from './piezas.js';
+import { crearPieza, TINTES } from './piezas.js';
 
 // en: posicion respecto del centro de la cabeza, en las medidas de la cabeza del gatito (BASE)
 const COSMETICOS = {
   chef: { en: [0, 0.06, 0.06], giro: [0.06, 0, -0.08] },
   dormir: { en: [0, 0.06, 0.05], giro: [0.08, 0, 0] },
-  corona: { en: [0, 0.04, 0.08], giro: [0.14, 0, 0.05] },
   tiburon: { en: [0, 0, 0], giro: [0, 0, 0] },
-  mono: { en: [0.25, 0.40, 0.17], giro: [-0.35, 0.25, -0.42] },
-  anteojos: { ojos: true, sube: 0.03, sale: 0.045 },
+  mono: { en: [0.25, 0.43, 0.19], giro: [-0.35, 0.25, -0.42], escala: 1.25 },
+  anteojos: { ojos: true, sube: 0.055, sale: 0.045 },
   lentes3d: { ojos: true, sube: 0.035, escala: 0.94 },
   mochila: { espalda: true },
   alitas: { espalda: true, escala: 1.7 },
 };
+for (const id in TINTES) COSMETICOS[id] = COSMETICOS.mono;
 const BASE = [0.515, 0.46, 0.46];
 // Los que cambian lo que hace la mascota cuando queda quieta
 export const ESPECIALES = { chef: 'Amasa pan', lentes3d: 'Come pochoclos', dormir: 'Duerme en almohada' };
@@ -47,12 +47,12 @@ export function crearVestuario() {
         if (c.espalda) { o.position.set(...s.espalda.en); o.scale.setScalar(s.espalda.escala * (c.escala ?? 1)); s.espalda.grupo.add(o); }
         else {
           if (c.ojos) { o.position.set(0, s.lentes.en[0] + (c.sube ?? 0), s.lentes.en[1] + (c.sale ?? 0)); o.scale.setScalar(s.lentes.escala * (c.escala ?? 1)); }
-          else { o.position.set(...c.en.map((v, i) => s.centro[i] + v * s.radios[i] / BASE[i])); o.rotation.set(...c.giro); o.scale.setScalar(s.radios[0] / BASE[0]); }
+          else { o.position.set(...c.en.map((v, i) => s.centro[i] + v * s.radios[i] / BASE[i])); o.rotation.set(...c.giro); o.scale.setScalar(s.radios[0] / BASE[0] * (c.escala ?? 1)); }
           s.grupo.add(o);
         }
         puestos[lugar] = o;
       }
-      mascota.raiz.add(piso); masa.position.z = mascota.teclado - 0.02; almohada.position.z = s.almohada; balde.position.z = mascota.teclado + 0.14;
+      mascota.raiz.add(piso); masa.position.z = mascota.teclado - 0.02; almohada.position.z = s.almohada; balde.position.z = Math.min(mascota.teclado - 0.07, 0.72);
     },
     // amasar, dormir y comer de 0 a 1; aplasta: cuanto baja cada pata sobre la masa.
     // Mientras come devuelve donde van las patas y que cara pone
@@ -70,18 +70,18 @@ export function crearVestuario() {
         g.o.rotation.x += g.giro * dt; g.o.rotation.z += g.giro * 0.7 * dt; g.o.scale.setScalar(0.9 * Math.min(1, (2.5 - g.t) / 0.4) + 0.001);
       }
       cine.visible = comer > 0.02; if (!cine.visible) { reloj = 0; return null; }
-      balde.scale.setScalar(Math.max(0.01, comer * 1.12));
+      balde.scale.setScalar(Math.max(0.01, comer * 0.92));
       reloj += dt; const u = (reloj % BOCADO) / BOCADO, s = dueno.sosten, z = balde.position.z;
       boca.set(...s.hocico); s.grupo.localToWorld(boca); dueno.raiz.worldToLocal(boca);
-      // Mete la pata en el balde, la lleva a la boca y vuelve
-      const arriba = tramo(u, 0.24, 0.46) * (1 - tramo(u, 0.66, 0.90)), hunde = tramo(u, 0.06, 0.16) * (1 - tramo(u, 0.16, 0.26));
-      manos[0] = [mezcla(0.07, boca.x + 0.05, arriba), mezcla(0.47 - 0.10 * hunde, boca.y - 0.07, arriba), mezcla(z, boca.z + 0.07, arriba)];
-      manos[1] = [-0.25, 0.22, z - 0.05];
-      balde.rotation.z = 0.05 * hunde; enMano.visible = comer > 0.6 && u > 0.2 && u < 0.56; enMano.position.set(manos[0][0] - 0.02, manos[0][1] + 0.10, manos[0][2] + 0.07);
-      if (u > 0.55 && !tiro && comer > 0.8) { tiro = true; for (let i = 0; i < 3; i++) soltar(boca.x + 0.04, boca.y - 0.05, boca.z + 0.10, 0.5); } // la mitad se le cae
-      if (u < 0.5) { if (tiro && u > 0.15 && comer > 0.8) { tiro = false; soltar(0.05, 0.48, z, 1.1); } }
-      const mastica = u > 0.62 || u < 0.16;
-      return { manos, gesto: (u > 0.34 && u < 0.58) || (mastica && Math.sin(reloj * 22) > 0.2) ? 'come' : 'normal' };
+      // Abraza el balde con las dos patitas y le da un golpecito: un pochoclo salta y lo atrapa con la boca
+      const toca = tramo(u, 0.02, 0.10) * (1 - tramo(u, 0.10, 0.18)), vuela = (u - 0.10) / 0.30;
+      manos[0] = [0.17, 0.17 + 0.05 * toca, z - 0.10]; manos[1] = [-0.17, 0.17 + 0.05 * toca, z - 0.10];
+      balde.rotation.x = -0.07 * toca; enMano.visible = comer > 0.6 && vuela > 0 && vuela < 1;
+      if (enMano.visible) { enMano.position.set(mezcla(0.03, boca.x, vuela), mezcla(0.40, boca.y - 0.02, vuela) + 0.42 * 4 * vuela * (1 - vuela) * 0.55, mezcla(z, boca.z + 0.05, vuela) + 0.10 * Math.sin(vuela * Math.PI)); enMano.rotation.set(vuela * 5, 0, vuela * 4); }
+      if (u > 0.42 && !tiro && comer > 0.8) { tiro = true; for (let i = 0; i < 2; i++) soltar(boca.x + 0.04, boca.y - 0.05, boca.z + 0.10, 0.5); } // algo siempre se le cae
+      if (u < 0.3 && tiro && u > 0.08 && comer > 0.8) { tiro = false; soltar(0.05, 0.42, z, 1.0); }
+      const mastica = u > 0.48;
+      return { manos, gesto: (u > 0.20 && u < 0.42) || (mastica && Math.sin(reloj * 22) > 0.2) ? 'come' : 'normal' };
     },
   };
 }

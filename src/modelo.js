@@ -1,8 +1,9 @@
-// El gatito y el shiba, modelados en Blender (blender/gato.py). Una sola malla con esqueleto; las poses se calculan aca.
+// El gatito, el shiba y el gatito esqueleto, modelados en Blender (blender/gato.py). Una sola malla con esqueleto; las poses se calculan aca.
 // Misma interfaz que los otros disenos: { raiz, pintar(color), posar(pose), reposo, distancia }. Mira hacia +Z, apoya en y=0.
 import * as THREE from 'three';
 import datosGato from './modelo-datos.js';
 import datosShiba from './shiba-datos.js';
+import datosEsqueleto from './esqueleto-datos.js';
 import { IMPACTO, DURACION_GOLPE } from './tiempos.js';
 import { ALTO_TECLADO, AL_ESPACIO } from './teclado.js';
 
@@ -13,6 +14,12 @@ const SHIBA = { // pelo, lomo, fuego (el borde entre el pelo y la crema), crema,
   negro: [0x4b454b, 0x35303a, 0xcb8c55, 0xfdf3e6, 0xe9c9b0, 0xb98a74],
   sesamo: [0xb98a60, 0x6a5346, 0xe2b686, 0xfdf3e4, 0xf0d2b8, 0xc2917a],
   crema: [0xf8e6ca, 0xedcfa3, 0xfcf0dc, 0xfffaf2, 0xf8dccb, 0xe2b39c],
+};
+const ESQUELETO = { // hueso, hueso gastado, cuencas y grieta, hueso claro, adentro de las orejas
+  hueso: [0xe6d9c0, 0xc2b092, 0x2a2130, 0xf7eedc, 0x6b5a6e, 0x6b5a6e],
+  menta: [0xc6ecd8, 0x93ccb1, 0x1b3833, 0xecfff5, 0x3f6e62, 0x3f6e62],
+  lila: [0xdccdf5, 0xb09ad6, 0x2b2044, 0xf6f0ff, 0x685290, 0x685290],
+  rosa: [0xf8d2dc, 0xdf9fb1, 0x40202c, 0xfff1f4, 0x8e5266, 0x8e5266],
 };
 const PALETAS = { // pelo, lomo (mas oscuro), raya, crema, rosa de las orejas, su sombra
   naranja: [0xf0ac70, 0xd98f58, 0xa8643a, 0xfff4e8, 0xeda39b, 0xd97f78],
@@ -27,7 +34,7 @@ const leer = (s, Tipo) => new Tipo(Uint8Array.from(atob(s), (c) => c.charCodeAt(
 const vec = (a) => new V3(...a);
 
 export function crearModelo(especie = 'gato') {
-  const perro = especie === 'shiba', datos = perro ? datosShiba : datosGato, paletas = perro ? SHIBA : PALETAS;
+  const perro = especie === 'shiba', hueso = especie === 'esqueleto', datos = perro ? datosShiba : hueso ? datosEsqueleto : datosGato, paletas = perro ? SHIBA : hueso ? ESQUELETO : PALETAS;
   const raiz = new THREE.Group(), cuerpo = new THREE.Group();
   const sombra = new THREE.Mesh(new THREE.CircleGeometry(1, 32).rotateX(-Math.PI / 2).scale(0.36, 1, 0.62),
     new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: 0.16, depthWrite: false }));
@@ -67,7 +74,7 @@ export function crearModelo(especie = 'gato') {
   // ---- Cara: cuelga del hueso de la cabeza
   const cabeza = new THREE.Group(), espalda = new THREE.Group(); cabeza.matrixAutoUpdate = espalda.matrixAutoUpdate = false; cuerpo.add(cabeza, espalda);
   const liso = (color) => new THREE.MeshBasicMaterial({ color });
-  const mat = { linea: liso(LINEA), ojo: liso(0x17100e), nariz: liso(perro ? 0x17100e : 0xe98784), bigote: liso(0xfffaf2), blanco: liso(0xffffff), boca: liso(0x9c4038), lengua: liso(0xf39a8c), gota: liso(0x7cc8ee), estrella: liso(0xffd83d) };
+  const mat = { linea: liso(LINEA), ojo: liso(0x17100e), nariz: liso(perro ? 0x17100e : hueso ? 0x2a2130 : 0xe98784), parpado: liso(hueso ? 0xfff6e4 : LINEA), bigote: liso(0xfffaf2), blanco: liso(0xffffff), boca: liso(0x9c4038), lengua: liso(0xf39a8c), gota: liso(0x7cc8ee), estrella: liso(0xffd83d) };
   const malla = (padre, g, m, x = 0, y = 0, z = 0) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); padre.add(o); return o; };
   const grupo = (padre, p, n) => { const g = new THREE.Group(); g.position.copy(p); if (n) g.quaternion.setFromUnitVectors(new V3(0, 0, 1), n); padre.add(g); return g; };
   const tubo = (pts, r) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, r, 7);
@@ -76,7 +83,7 @@ export function crearModelo(especie = 'gato') {
   A.ojos.forEach(([p, n], i) => {
     const s = i ? -1 : 1, P = vec(p), n3 = vec(n).add(new V3(0, 0, 0.6)).normalize(), en = (fuera) => grupo(cabeza, P.clone().addScaledVector(n3, fuera), n3);
     const o = en(-0.1 * ro); malla(o, new THREE.SphereGeometry(ro, 32, 20).scale(0.95, 1.08, 0.36), mat.ojo); ojos.push(o);
-    const c = en(0.008); malla(c, arco(ro * 1.05, 0.013, 2.4).rotateZ(Math.PI + 0.37).scale(1, 0.6, 1), mat.linea, 0, ro * 0.25); cerrados.push(c);
+    const c = en(hueso ? 0.035 : 0.008); malla(c, arco(ro * 1.05, 0.013, 2.4).rotateZ(Math.PI + 0.37).scale(1, 0.6, 1), mat.parpado, 0, ro * 0.25); cerrados.push(c);
     const e = en(0.01), re = 0.115; malla(e, new THREE.SphereGeometry(re, 20, 14).scale(1, 1, 0.2), mat.blanco);
     e.espiral = malla(e, tubo(Array.from({ length: 32 }, (_, k) => new V3(Math.cos(k * 0.4) * k / 32 * re * 0.92, Math.sin(k * 0.4) * k / 32 * re * 0.92, 0)), re * 0.09), mat.ojo, 0, 0, re * 0.2); espirales.push(e);
     const j = en(0.03); malla(j, new THREE.CapsuleGeometry(0.014, ro * 1.7, 4, 8).rotateZ(Math.PI / 2 + s * 0.42), mat.linea, -s * ro * 0.1, ro * 1.35); cejas.push(j);
@@ -256,6 +263,7 @@ export function crearModelo(especie = 'gato') {
   }
 
   pintar();
+  const O = (hueso ? datosGato : datos).anclas.ojos[0][0]; // en el esqueleto los ojos estan hundidos, y los lentes no
   return { raiz, pintar, posar, distancia: perro ? 1.10 : 1.0, teclado: TECLADO,
-    sosten: { grupo: cabeza, centro: datos.cabeza, radios: datos.radios, lentes: { en: [A.ojos[0][0][1], A.ojos[0][0][2] + 0.05], escala: 1 }, almohada: 0.40, hocico: A.hocico[0], espalda: { grupo: espalda, en: [0, ALTO + 0.225, -0.20], escala: 0.80 } }, reposo: { x: PIES[0].x, xt: PIES[2].x, del: PIES[0].z, tra: PIES[2].z, escala: 0.7 } };
+    sosten: { grupo: cabeza, centro: datos.cabeza, radios: datos.radios, lentes: { en: [O[1], O[2] + 0.05], escala: 1 }, almohada: 0.40, hocico: A.hocico[0], espalda: { grupo: espalda, en: [0, ALTO + 0.225, -0.20], escala: 0.80 } }, reposo: { x: PIES[0].x, xt: PIES[2].x, del: PIES[0].z, tra: PIES[2].z, escala: 0.7 } };
 }

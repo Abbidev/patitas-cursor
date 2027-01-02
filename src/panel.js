@@ -9,14 +9,15 @@ import { crearSonidos } from './sonidos.js';
 const COLORES = { naranja: '#f0ac70', gris: '#a6abb5', negro: '#5d5962', atigrado: '#c8ab88', blanco: '#fdf6ec' };
 const TECLADOS = { ...Object.fromEntries(Object.entries(COLORES_TECLADO).map(([k, [base]]) => [k, '#' + base.toString(16).padStart(6, '0')])), rgb: 'conic-gradient(#ff4d4d, #ffd83d, #4dff88, #3dc8ff, #a05cff, #ff4db8, #ff4d4d)' };
 const SECCIONES = { // el id es el de su <section>
-  mascota: ['Mascota', '<ellipse cx="12" cy="16" rx="4.600" ry="3.700"/><ellipse cx="5.300" cy="11.300" rx="1.700" ry="2.200"/><ellipse cx="9.500" cy="6.800" rx="1.700" ry="2.300"/><ellipse cx="14.500" cy="6.800" rx="1.700" ry="2.300"/><ellipse cx="18.700" cy="11.300" rx="1.700" ry="2.200"/>'],
+  mascotas: ['Mascotas', '<ellipse cx="12" cy="16" rx="4.600" ry="3.700"/><ellipse cx="5.300" cy="11.300" rx="1.700" ry="2.200"/><ellipse cx="9.500" cy="6.800" rx="1.700" ry="2.300"/><ellipse cx="14.500" cy="6.800" rx="1.700" ry="2.300"/><ellipse cx="18.700" cy="11.300" rx="1.700" ry="2.200"/>'],
+  aspecto: ['Aspecto', '<path d="M14.500 5.500l4 4L8 20H4v-4zM12 8l4 4"/>'],
   mouse: ['Puntero', '<path d="M6 3.500v15l4-3.600 2.600 5.600 2.700-1.200-2.600-5.500h5.300z"/>'],
   teclado: ['Teclado', '<rect x="2.500" y="6" width="19" height="12.500" rx="2.500"/><path d="M6.500 10h.01M10.200 10h.01M13.800 10h.01M17.500 10h.01M8 14.500h8"/>'],
   sonidos: ['Sonidos', '<path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM15.500 9.200a4 4 0 0 1 0 5.600M18 6.500a7.800 7.800 0 0 1 0 11"/>'],
   general: ['General', '<path d="M4 7h7M17 7h3M4 17h3M13 17h7"/><circle cx="14" cy="7" r="2.500"/><circle cx="10" cy="17" r="2.500"/>'],
 };
 const $ = (s) => document.querySelector(s), todos = (s) => document.querySelectorAll(s), sonidos = crearSonidos();
-let cfg = null, golpe = null, muestra = 0, teclear = 0, proxima = 0; // muestra: segundos que la mascota sigue escribiendo para mostrar el teclado
+let cfg = null, colorDe = {}, golpe = null, muestra = 0, teclear = 0, proxima = 0; // muestra: segundos que la mascota sigue escribiendo para mostrar el teclado
 const fotos = {}; // que se ve en la tarjeta de cada mascota: se vuelve a dibujar si cambia su color
 
 // ---- Secciones
@@ -36,7 +37,7 @@ const flechas = (caja, elegir) => { // con las flechas se pasa de una opcion a o
     const b = [...caja.children], i = b.indexOf(document.activeElement); e.preventDefault(); elegir(b[(i + paso + b.length) % b.length]);
   };
 };
-flechas($('nav'), (b) => abrir(b.dataset.seccion, true)); abrir('mascota');
+flechas($('nav'), (b) => abrir(b.dataset.seccion, true)); abrir('mascotas');
 
 // ---- Controles
 for (const i of todos('[data-llave]')) i.onchange = () => {
@@ -58,9 +59,9 @@ function armar(opciones, rangos) { // opciones: { clave: [[valor, nombre, color]
       const b = document.createElement('button'); b.setAttribute('role', 'radio'); b.valor = valor;
       if (caja.classList.contains('muestras')) { b.style.background = hex ?? COLORES[valor]; b.title = nombre; b.setAttribute('aria-label', nombre); }
       else b.textContent = nombre;
-      if (clave === 'diseno') { const k = document.createElement('canvas'); k.width = 184; k.height = 148; b.prepend(k); }
+      if (clave === 'diseno') { const k = document.createElement('canvas'); k.width = 224; k.height = 180; b.prepend(k); }
       if (clave === 'teclado') { const k = document.createElement('i'); k.style.background = TECLADOS[valor]; b.prepend(k); }
-      b.onclick = () => { panel.cambiar(clave, valor); if (['color', 'colorPerro', 'diseno'].includes(clave)) golpe = { tipo: 'izq', t: 0 }; if (clave === 'teclado' && cfg.escribir) muestra = 2.6; };
+      b.onclick = () => { panel.cambiar(clave, valor); if (clave === 'diseno' || Object.values(colorDe).includes(clave)) golpe = { tipo: 'izq', t: 0 }; if (clave === 'teclado' && cfg.escribir) muestra = 2.6; };
       caja.append(b);
     }
     flechas(caja, (b) => { b.focus(); b.click(); });
@@ -75,16 +76,15 @@ function dibujarPunteros(color) {
 }
 
 const escena = crearEscena($('header canvas')), pasos = crearPasos(); escena.medir(300);
-const colorDe = (d) => d === 'S' ? cfg.colorPerro : cfg.color;
-panel.alConfigurar((c, opciones, rangos) => {
-  const primera = !cfg; cfg = c; if (primera) armar(opciones, rangos);
+panel.alConfigurar((c, opciones, rangos, colores) => { // colores: en que clave guarda su color cada mascota
+  const primera = !cfg; cfg = c; colorDe = colores; if (primera) armar(opciones, rangos);
   for (const caja of todos('[data-clave]')) for (const b of caja.children) {
     const si = c[caja.dataset.clave] === b.valor; b.setAttribute('aria-checked', si); b.tabIndex = si ? 0 : -1;
   }
   for (const i of todos('[data-llave]')) { i.checked = c[i.dataset.llave]; if (i.dataset.muestra) i.disabled = !c.volumen || (i.dataset.llave === 'sonidoTeclas' && !c.escribir); }
   for (const i of todos('[data-rango]')) { i.value = c[i.dataset.rango]; medidor(i); }
   // Lo que no hace nada con lo elegido, no se muestra
-  $('#fila-gato').hidden = c.diseno === 'S'; $('#fila-perro').hidden = c.diseno !== 'S';
+  for (const [fila, clave] of [['#fila-gato', 'color'], ['#fila-perro', 'colorPerro'], ['#fila-hueso', 'colorHueso']]) $(fila).hidden = colorDe[c.diseno] !== clave;
   $('#fila-puntero').hidden = $('#fila-tamano-puntero').hidden = c.puntero === 'no';
   $('.teclados').hidden = !c.escribir; $('#sin-teclado').hidden = c.escribir;
   dibujarPunteros(opciones.colorPuntero.find(([v]) => v === c.colorPuntero)[2]);
@@ -92,7 +92,7 @@ panel.alConfigurar((c, opciones, rangos) => {
   $('#nombre').textContent = opciones.diseno.find(([v]) => v === c.diseno)[1]; $('#estado').textContent = c.pausado ? 'En pausa' : 'Siguiendo tu mouse';
   mostrar(); if (primera) requestAnimationFrame(cuadro);
 });
-function mostrar() { escena.elegir(cfg.diseno); escena.gato.pintar(colorDe(cfg.diseno)); escena.vestir(cfg.cosmeticos); escena.teclado.pintar(cfg.teclado); escena.borde(cfg.borde * 5, 5); }
+function mostrar() { escena.elegir(cfg.diseno); escena.gato.pintar(cfg[colorDe[cfg.diseno]]); escena.vestir(cfg.cosmeticos); escena.teclado.pintar(cfg.teclado); escena.borde(cfg.borde * 5, 5); }
 $('#vestidor').onclick = () => panel.vestidor();
 $('#pausar').onclick = () => panel.pausar();
 $('#cerrar').onclick = () => panel.cerrar();
@@ -101,13 +101,13 @@ addEventListener('keydown', (e) => { if (e.key === 'Escape') panel.cerrar(); });
 
 const R = 0.45, frente = { x: Math.sin(R) * 0.66, z: Math.cos(R) * 0.66 };
 function retratar() { // las tarjetas usan la misma escena: se dibuja cada mascota, se copia y se sigue con la elegida
-  const faltan = [...$('.mascotas').children].filter((b) => fotos[b.valor] !== colorDe(b.valor)); if (!faltan.length) return;
+  const faltan = [...$('#mascotas .cartas').children].filter((b) => fotos[b.valor] !== cfg[colorDe[b.valor]]); if (!faltan.length) return;
   for (const b of faltan) {
     const d = b.valor, k = b.querySelector('canvas'), g = k.getContext('2d'), lienzo = $('header canvas'), e = lienzo.width / 300, ancho = 128, alto = ancho * k.height / k.width;
-    escena.elegir(d); escena.gato.pintar(colorDe(d)); escena.vestir({}); escena.borde(5); escena.teclado.paso(0.016, 0); escena.accesorios(0.016, {});
+    escena.elegir(d); escena.gato.pintar(cfg[colorDe[d]]); escena.vestir({}); escena.borde(5); escena.teclado.paso(0.016, 0); escena.accesorios(0.016, {});
     escena.gato.raiz.rotation.y = R; escena.gato.posar({ t: 1, sentar: 1, marcha: crearPasos().paso({ x: 0, z: 0 }, R, escena.gato.reposo, 1, 0.016), objetivo: frente });
     escena.dibujar(); g.clearRect(0, 0, k.width, k.height); g.drawImage(lienzo, (150 - ancho / 2) * e, (124 - alto / 2) * e, ancho * e, alto * e, 0, 0, k.width, k.height);
-    fotos[d] = colorDe(d);
+    fotos[d] = cfg[colorDe[d]];
   }
   mostrar();
 }

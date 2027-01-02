@@ -68,6 +68,8 @@ def elipse(p, c, r):
     q = p - np.array(c); r = np.array(r); a, b = largo(q / r), largo(q / (r * r)); return a * (a - 1) / np.maximum(b, 1e-6)
 def unir(a, b, k): h = np.maximum(k - np.abs(a - b), 0) / k; return np.minimum(a, b) - h * h * h * k / 6
 def sacar(a, b, k): return -unir(-a, b, k)
+def capsula(p, a, b, ra, rb):
+    a, b = np.array(a, float), np.array(b, float); t = np.clip(((p - a) * (b - a)).sum(-1) / ((b - a) ** 2).sum(), 0, 1); return largo(p - a - t[..., None] * (b - a)) - (ra + (rb - ra) * t)
 def volumen(f, lo, hi, v=.014):
     import openvdb
     lo, hi = np.array(lo, float), np.array(hi, float); n = np.ceil((hi - lo) / v).astype(int)
@@ -94,65 +96,89 @@ poner('ruedo', lamina(tela(.925, 1), PLIEGUES * 20 + 1, 3, .034), 0xffffff)
 lob = lambda a: 1 + .065 * cos(7 * a)
 poner('chef', torno([(.0, .33), (.205, .33), (.212, .36), (.212, .54), (.20, .56), (0, .56)], 48), 0xfffdf8)
 poner('chef', torno([(.19, .535), (.26, .56), (.335, .63), (.36, .71), (.34, .79), (.27, .85), (.15, .88), (0, .885)], 84, lob), lambda p: mez(hexa(0xe9e2ee), hexa(0xffffff), tr(np.hypot(p[:, 0], p[:, 2]) / (1e-6 + .36), .1, .95) * .8 + .2 * tr(p[:, 1], .55, .8)))
-# Gorro de dormir
-GP = [(0, .34, -.02), (.0, .52, -.04), (.10, .70, -.06), (.30, .74, -.04), (.45, .60, .02), (.50, .44, .06)]
-def rayas(p):
-    q = np.array(GP); t = np.linspace(0, 1, 200); c = np.stack([np.interp(t, np.linspace(0, 1, 6), q[:, i]) for i in range(3)], 1)
-    k = t[np.argmin(((p[:, None] - c[None]) ** 2).sum(-1), 1)]; return np.where((np.floor(k * 8) % 2 == 0)[:, None], hexa(0xb9a5ee), hexa(0xf3edff))
-poner('dormir', tubo(GP, [.255, .225, .165, .115, .07, .03], 30, 90), rayas)
-poner('dormir', torno([(.245 + .062 * cos(t), .355 + .066 * sen(t)) for t in np.linspace(0, 2 * pi, 16)], 60, lambda a: 1 + .012 * cos(18 * a), (0, 0, -.02)), 0xffffff)
-poner('dormir', esfera((.51, .38, .065), .085, 28, lambda p: p * (1 + .05 * sen(p[:, :1] * 90) * sen(p[:, 1:2] * 90))), 0xffffff)
-# Corona
-pico = lambda u: 1 - np.abs((u * 5) % 1 * 2 - 1)
-poner('corona', lamina(lambda u, v: ((.215 + .035 * v) * sen(2 * pi * u), .345 + v * (.12 + .13 * (1 - pico(u)) ** 1.3), (.215 + .035 * v) * cos(2 * pi * u)), 101, 10, .035), 0xffcf4d)
-for i in range(5):
-    a = 2 * pi * i / 5; poner('corona', esfera((.252 * sen(a), .615, .252 * cos(a)), .036, 16), 0xff7fb0)
-    b = a + pi / 5; poner('corona', esfera((.232 * sen(b), .405, .232 * cos(b)), .032, 14), 0x8fd8ff if i % 2 else 0xff7fb0)
-# Moño (centrado en su nudo)
-def lobulo(s):
+# Gorro de dormir: tela blandita que cae hacia un lado, con estrellas y una luna, borde de corderito y pompon
+GP = [(0, .36, -.02), (.015, .56, -.05), (.12, .715, -.06), (.28, .745, -.03), (.415, .655, .03), (.475, .52, .085)]
+GR = [.262, .222, .165, .122, .082, .046]
+def f_dormir(p):
+    d = capsula(p, GP[0], GP[1], GR[0], GR[1])
+    for i in range(1, 5): d = unir(d, capsula(p, GP[i], GP[i + 1], GR[i], GR[i + 1]), .05)
+    for c, n in (((.03, .60, -.02), (.55, .83, 0)), ((.13, .66, -.02), (.9, .43, 0)), ((.27, .70, 0), (1., -.1, 0))):   # arrugas donde se dobla
+        q = (p - np.array(c)) @ np.array(n); d = d + .016 * np.exp(-(q / .020) ** 2)
+    return np.maximum(d, .315 - p[..., 1])
+def sobre_dormir(x, y):  # punto de la tela que se ve de frente en x, y
+    z = np.linspace(.5, -.4, 1400); q = np.stack([np.full(1400, x), np.full(1400, y), z], -1); return q[np.argmax(f_dormir(q) < 0)]
+def dibujo(p, c, r, giro, luna=False):  # 1 adentro de la estrella (o la luna) pegada en c
+    n = np.array([float(f_dormir(c + e) - f_dormir(c - e)) for e in np.eye(3) * .02]); n /= largo(n); l = np.cross([0, 1., 0], n); l /= largo(l); a = np.cross(n, l); q = p - c
+    x, y, h = q @ l, q @ a, np.abs(q @ n); cerca = h < r * .8
+    if luna: return np.where(cerca, (1 - tr(np.hypot(x, y) - r, -.005, .005)) * tr(np.hypot(x - r * .48, y - r * .25) - r * .80, -.005, .005), 0)
+    g = np.arctan2(x, y) + giro; k = np.abs(((g / (2 * pi / 5)) % 1) * 2 - 1)     # 1 en la punta, 0 en el valle
+    return np.where(cerca, 1 - tr(np.hypot(x, y) - r * (.52 + .48 * k ** 1.5), -.005, .005), 0)
+ESTRELLAS = [(sobre_dormir(x, y), r, g, l) for x, y, r, g, l in ((-.115, .525, .062, .2, 0), (.085, .47, .050, -.3, 0), (.055, .655, .074, .0, 1), (.215, .735, .046, .5, 0), (-.215, .435, .038, .6, 0), (.36, .675, .040, .1, 0))]
+ESTRELLAS += [(np.array(c) * 1., r, g, 0) for c, r, g in (((-.05, .50, -.262), .062, .2), ((.13, .47, -.245), .046, .4), ((.10, .68, -.205), .050, 0))]
+def col_dormir(p):
+    c = mez(hexa(0x6f7fd0), hexa(0x97a5ec), tr(p[:, 1] - .3 * p[:, 0], .32, .66))
+    for e, r, g, l in ESTRELLAS: c = mez(c, hexa(0xfff0b8), dibujo(p, e, r, g, l))
+    return c
+poner('dormir', volumen(f_dormir, (-.32, .28, -.34), (.58, .92, .30), .0125), col_dormir)
+def corderito(p, k): return .011 * (sen(p[..., 0] * k) * sen(p[..., 1] * k + 1) + sen(p[..., 2] * k + 2) * sen((p[..., 0] + p[..., 1]) * k * .7))
+def f_borde(p): q = np.hypot(p[..., 0], p[..., 2] + .02); return np.hypot((q - .262) * 1.0, (p[..., 1] - .335) * .92) - .068 + corderito(p, 62)
+poner('dormir', volumen(f_borde, (-.37, .24, -.39), (.37, .43, .35), .0135), lambda p: mez(hexa(0xefe6f2), hexa(0xfffdf8), tr(p[:, 1], .27, .36)))
+poner('dormir', volumen(lambda p: largo(p - np.array([.485, .445, .10])) - .092 + corderito(p, 58), (.36, .32, -.03), (.61, .57, .23), .0125), lambda p: mez(hexa(0xefe6f2), hexa(0xfffdf8), tr(p[:, 1], .36, .46)))
+# Moño (centrado en su nudo). Va en grises: el color se lo pone la app (src/piezas.js)
+def f_lazo(p):
+    x = np.abs(p[..., 0]); y = p[..., 1] - .05 * x; z = p[..., 2]; t = np.clip(x / .30, 0, 1)
+    h = .040 + .150 * tr(t, .0, .78) ; g = .045 + .050 * np.sin(np.clip(t, 0, 1) * pi * .9); fin = x - .245
+    d = (np.sqrt((y / h) ** 2 + (z / g) ** 2) - 1) * np.minimum(h, g) * .9; d = unir(d, d * 0 - .02, .0001) if False else d
+    d = -unir(-d, -(largo(np.stack([np.maximum(fin + .07, 0), y * .42, z * .25], -1)) - .07), .05)
+    for a in (-.34, .0, .34): d = d + .017 * np.exp(-((y - a * x) / .014) ** 2) * (1 - tr(x, .15, .24)) * tr(x, .03, .07)       # pliegues que salen del nudo
+    return d
+def col_lazo(p):
+    x = np.abs(p[:, 0]); y = p[:, 1] - .05 * x; k = np.zeros(len(p))
+    for a in (-.34, .0, .34): k = np.maximum(k, np.exp(-((y - a * x) / .013) ** 2) * (1 - tr(x, .12, .23)))
+    return mez(mez(hexa(0xd8d8d8), hexa(0xffffff), tr(x, .03, .20)), hexa(0xa8a8a8), k * .8)
+poner('mono', volumen(f_lazo, (-.30, -.22, -.12), (.30, .24, .12), .0105), col_lazo)
+def f_cinta(s):
     def f(p):
-        x = (p[:, 0] + 1) / 2; k = .30 + .75 * tr(x, 0, .75)
-        return np.stack([s * (.015 + .235 * x), p[:, 1] * .125 * k + .02 * x, p[:, 2] * .062 * k + .012 * cos(p[:, 1] * 6) * x], 1)
+        q = p - np.array([s * .035, -.045, -.03]); a = s * .50; x, y = q[..., 0] * cos(a) + q[..., 1] * sen(a), -q[..., 0] * sen(a) + q[..., 1] * cos(a); y = -y   # y: largo de la cinta
+        an = .032 + .22 * np.clip(y, 0, .25); corte = y - .245 + .055 * (1 - np.clip(np.abs(x) / .085, 0, 1)); z = q[..., 2] + .018 * sen(y * 17)
+        return -unir(-np.maximum(np.maximum(np.abs(x) - an, corte), -y - .02), -(np.abs(z) - .015), .014)
     return f
-for s in (-1, 1):
-    p, c = esfera((0, 0, 0), 1, 36, lobulo(s)); poner('mono', (p, c), lambda p: mez(hexa(0xff6fa8), hexa(0xffa6cb), np.abs(p[:, 0]) / .13))
-    poner('mono', lamina(lambda u, v, s=s: (s * (.02 + .10 * v) + (u - .5) * (.05 + .05 * v), -.03 - .17 * v - .03 * v * (1 - np.abs(u * 2 - 1)) * -1, -.025 - .01 * v + .012 * cos(u * pi)), 10, 10, .024), 0xff86b8)
-poner('mono', esfera((0, .0, .02), .058, 20, lambda p: p * [.9, 1.1, .8]), 0xff5c9c)
+for s in (-1, 1): poner('mono', volumen(f_cinta(s), (-.26, -.34, -.11), (.26, .03, .05), .0105), lambda p: mez(hexa(0xb4b4b4), hexa(0xececec), tr(-p[:, 1], .05, .17)))
+poner('mono', volumen(lambda p: -unir(-(largo(np.stack([p[..., 0] / .058, p[..., 1] / .074, (p[..., 2] - .012) / .080], -1)) - 1) * .058, -(np.abs(p[..., 1]) - .066), .02) + .006 * np.exp(-((np.abs(p[..., 0]) - .022) / .008) ** 2), (-.09, -.10, -.09), (.09, .10, .12), .0095), 0xf4f4f4)
+
 # Anteojos negros y grandes: un marco grueso, casi redondo, alrededor de cada ojo del gatito
 NEGRO = lambda p: mez(hexa(0x17151b), hexa(0x4a4654), tr(p[:, 1], .06, .22) * .8)
 curva = lambda x: -.30 * x ** 2   # acompaña la redondez de la cara
 def marco(s):
     def f(u, v):
-        a, b = 2 * pi * u, 2 * pi * v; k = (np.abs(cos(a)) ** 2.6 + np.abs(sen(a)) ** 2.6) ** (-1 / 2.6); g = .020 + .006 * sen(a)
-        x, y = s * .222 + (.180 * k + g * cos(b)) * cos(a), .002 + (.166 * k + g * cos(b)) * sen(a); return x, y, .020 * sen(b) + curva(x) + .045 - .05 * (y - .0)
+        a, b = 2 * pi * u, 2 * pi * v; k = (np.abs(cos(a)) ** 2.6 + np.abs(sen(a)) ** 2.6) ** (-1 / 2.6); g = .022 + .007 * sen(a)
+        x, y = s * .237 + (.206 * k + g * cos(b)) * cos(a), .004 + (.194 * k + g * cos(b)) * sen(a); return x, y, .020 * sen(b) + curva(x) + .045 - .05 * (y - .0)
     return f
 for s in (-1, 1):
     poner('anteojos', grilla(marco(s), 64, 14, True, True), NEGRO)
-    poner('anteojos', tubo([(s * .400, .06, -.012), (s * .495, .065, -.15), (s * .525, .06, -.36)], [.023, .022, .016], 12, 16), NEGRO)
-poner('anteojos', tubo([(-.060, .050, .040), (0, .072, .050), (.060, .050, .040)], [.021] * 3, 12, 12), NEGRO)
+    poner('anteojos', tubo([(s * .438, .075, -.022), (s * .510, .075, -.15), (s * .530, .06, -.36)], [.023, .022, .016], 12, 16), NEGRO)
+poner('anteojos', tubo([(-.052, .058, .042), (0, .080, .050), (.052, .058, .042)], [.021] * 3, 12, 12), NEGRO)
 
 # Anteojos 3D de carton: rojo y celeste
 def placa3d(p):
-    q = np.abs(p - np.array([0, 0, 0])); m = np.stack([q[..., 0] - .345, q[..., 1] - .100], -1)
+    q = np.abs(p - np.array([0, 0, 0])); m = np.stack([q[..., 0] - .392, q[..., 1] - .140], -1)
     d = largo(np.maximum(m, 0)) + np.minimum(m.max(-1), 0) - .055
-    nariz = largo((p - np.array([0, -.155, 0]))[..., :2] / [.100, .150]) - 1
+    nariz = largo((p - np.array([0, -.190, 0]))[..., :2] / [.100, .165]) - 1
     d = np.maximum(d, -nariz * .085)
     for s in (-1, 1):
-        v = np.stack([np.abs(p[..., 0] - s * .2137) - .088, np.abs(p[..., 1] - .004) - .058], -1); d = np.maximum(d, -(largo(np.maximum(v, 0)) + np.minimum(v.max(-1), 0) - .028))
+        v = np.stack([np.abs(p[..., 0] - s * .2400) - .112, np.abs(p[..., 1] - .006) - .088], -1); d = np.maximum(d, -(largo(np.maximum(v, 0)) + np.minimum(v.max(-1), 0) - .028))
     z = p[..., 2] + .32 * p[..., 0] ** 2
     return -unir(-d, np.abs(z) - .016, .012)
-poner('lentes3d', volumen(placa3d, (-.46, -.22, -.14), (.46, .22, .06), .0125), 0xfffdf6)
+poner('lentes3d', volumen(placa3d, (-.50, -.26, -.17), (.50, .26, .06), .0125), 0xfffdf6)
 for s, col in ((1, 0xff4257), (-1, 0x27b9f2)):   # el rojo queda a la izquierda de quien lo mira
-    poner('lentes3d', grilla(lambda u, v, s=s: (s * .2137 + (u - .5) * .235, .004 + (v - .5) * .175, -.32 * (s * .2137 + (u - .5) * .235) ** 2 + .004 + .012 * sen(pi * u) * sen(pi * v)), 12, 8), lambda p, col=col: mez(hexa(col), np.array([255., 255, 255]), (1 - tr(np.abs(p[:, 0] * .8 - p[:, 1] - (.10 if p[0, 0] > 0 else -.24)), .012, .022)) * .65))
-    poner('lentes3d', tubo([(s * .385, .03, -.055), (s * .475, .035, -.16), (s * .515, .05, -.36)], [.022, .020, .014], 10, 14), 0xfffdf6)
+    poner('lentes3d', grilla(lambda u, v, s=s: (s * .2400 + (u - .5) * .285, .006 + (v - .5) * .235, -.32 * (s * .2400 + (u - .5) * .285) ** 2 + .004 + .012 * sen(pi * u) * sen(pi * v)), 12, 8), lambda p, col=col: mez(hexa(col), np.array([255., 255, 255]), (1 - tr(np.abs(p[:, 0] * .8 - p[:, 1] - (.10 if p[0, 0] > 0 else -.24)), .012, .022)) * .65))
+    poner('lentes3d', tubo([(s * .430, .05, -.065), (s * .500, .05, -.17), (s * .515, .05, -.36)], [.022, .020, .014], 10, 14), 0xfffdf6)
 # Gorro de tiburon: una capucha de peluche como la de la foto del Shiba. El hocico crema queda sobre la frente y una tira pasa por debajo del menton
 RC = np.array([.515, .46, .46])
 def cabezon(p, g=0):
     d = elipse(p, (0, 0, 0), RC + g)
     for s in (1, -1): d = unir(d, elipse(p, RC * [s * .45, .12 - .44, .12], RC * [.57, .55, .67] + g), .16)
     return d
-def capsula(p, a, b, ra, rb):
-    a, b = np.array(a, float), np.array(b, float); t = np.clip(((p - a) * (b - a)).sum(-1) / ((b - a) ** 2).sum(), 0, 1); return largo(p - a - t[..., None] * (b - a)) - (ra + (rb - ra) * t)
 def boca_tib(p):  # por donde asoma la cara: ancha y de borde casi recto arriba
     q = p / RC; return ((np.abs(q[..., 0] / .85) ** 2.8 + np.abs((q[..., 1] + .19) / .79) ** 2.8) ** (1 / 2.8) - 1) * .42
 def f_tib(p):

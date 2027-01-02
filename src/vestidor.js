@@ -6,7 +6,7 @@ import { crearSonidos } from './sonidos.js';
 import { crearPieza, crearLisa, crearCortina } from './piezas.js';
 import { ESPECIALES, especial } from './cosmeticos.js';
 
-const NOMBRES = { chef: 'Gorro de chef', dormir: 'Gorro de dormir', corona: 'Corona', tiburon: 'Gorro de tiburón', mono: 'Moño', anteojos: 'Anteojos', lentes3d: 'Lentes 3D', mochila: 'Mochila', alitas: 'Alitas' };
+const NOMBRES = { chef: 'Gorro de chef', dormir: 'Gorro de dormir', tiburon: 'Gorro de tiburón', mono: 'Moño rosa', 'mono-rojo': 'Moño rojo', 'mono-amarillo': 'Moño amarillo', 'mono-celeste': 'Moño celeste', 'mono-lila': 'Moño lila', 'mono-negro': 'Moño negro', anteojos: 'Anteojos', lentes3d: 'Lentes 3D', mochila: 'Mochila', alitas: 'Alitas' };
 const SECCIONES = { // nombre y dibujo de cada categoria. Especiales: los que cambian lo que hace la mascota cuando queda quieta
   todo: ['Todo', '<rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/>'],
   cabeza: ['Gorros', '<path d="M7 19v-6a4.300 4.300 0 0 1-.5-8.500 6.300 6.300 0 0 1 11 0A4.300 4.300 0 0 1 17 13v6zM7 16h10"/>'],
@@ -52,6 +52,7 @@ function nube(y, z, fuerza, cuantas) {
 // ---- Estado
 let cfg = null, seccion = 'todo', puesto = {}, adentro = false, saliendo = false, entra = 0, encima = 0, puntero = null, contento = -9, muestra = 0, hace = 0, abierto = null;
 let actua = null, vuelta = 0, espaldas = 0, // vuelta: segundos que queda de espaldas
+   giro = 0, metaGiro = 0, arrastre = null, // cuanto la giro quien la viste
    cierre = 0, metaCierre = 0, alLlegar = null, altura = 1; // cortina: 0 abierta, 1 cerrada
 let t = 0, antes = 0, fila = null, cambiando = false; // fila: lo ultimo que se eligio y todavia no se puso
 const esperar = (s) => new Promise((r) => setTimeout(r, s * 1000));
@@ -65,14 +66,14 @@ vestidor.alConfigurar((c, catalogo) => {
   marcar(); if (primera) requestAnimationFrame(cuadro);
 });
 vestidor.alAbrir(() => {
-  muestra = hace = vuelta = espaldas = 0; adentro = saliendo = cambiando = false; fila = puntero = alLlegar = null; entra = encima = cierre = metaCierre = 0; altura = 1; abierto = t;
+  muestra = hace = vuelta = espaldas = giro = metaGiro = 0; arrastre = null; adentro = saliendo = cambiando = false; fila = puntero = alLlegar = null; entra = encima = cierre = metaCierre = 0; altura = 1; abierto = t;
   estado();
   const chico = { opacity: 0, transform: 'scale(.6) translateX(-30px)' };
   $('#cartel').animate([chico, { ...chico, offset: 0.35 }, { opacity: 1, transform: 'scale(1.04)', offset: 0.8 }, { opacity: 1, transform: 'none' }], { duration: 620, easing: 'ease-out' });
   nube(0.9, 1.3, 1.25, 20); sonidos.sonar('puf');
 });
 function estado() {
-  $('#todo').classList.toggle('esperando', !adentro); $('#dejalo').hidden = $('#aviso').hidden = adentro || saliendo; $('#ok').hidden = $('#sacar').hidden = !adentro;
+  $('#todo').classList.toggle('esperando', !adentro); $('#dejalo').hidden = $('#aviso').hidden = adentro || saliendo; $('#ok').hidden = $('#sacar').hidden = $('#girar').hidden = !adentro;
   for (const b of document.querySelectorAll('.cosa')) b.disabled = !adentro;
   marcar();
 }
@@ -99,7 +100,8 @@ function marcar() {
   const actual = fila ?? puesto;
   for (const b of document.querySelectorAll('[data-seccion]')) b.setAttribute('aria-pressed', b.dataset.seccion === seccion);
   $('#sacar').disabled = !adentro || !Object.keys(actual).length;
-  for (const b of document.querySelectorAll('.cosa')) { b.hidden = seccion === 'especiales' ? !ESPECIALES[b.dataset.id] : seccion !== 'todo' && b.dataset.lugar !== seccion; b.setAttribute('aria-pressed', actual[b.dataset.lugar] === b.dataset.id); }
+  for (const b of document.querySelectorAll('.cosa')) { b.hidden = seccion === 'especiales' ? !ESPECIALES[b.dataset.id] : seccion !== 'todo' ? b.dataset.lugar !== seccion : b.dataset.lugar === 'mono' && b.dataset.id !== (actual.mono ?? 'mono'); // en Todo va un solo moño; los colores, en su pestaña
+    b.setAttribute('aria-pressed', actual[b.dataset.lugar] === b.dataset.id); }
 }
 function retratos(ids) { // una foto de cada pieza para su tarjeta
   const r = new THREE.WebGLRenderer({ alpha: true, antialias: true }), e = new THREE.Scene(), c = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 20), fotos = {};
@@ -117,7 +119,8 @@ function retratos(ids) { // una foto de cada pieza para su tarjeta
 const cortina = (meta) => new Promise((r) => { metaCierre = meta; alLlegar = r; sonidos.sonar('cortina'); });
 async function vestir(nueva, mostrar) { // mostrar: al abrir hace un ratito su animacion especial, o se da vuelta si va en la espalda
   if (!adentro) return;
-  fila = nueva; muestra = 0; vuelta = 0; actua = mostrar; marcar(); if (cambiando) return;
+  fila = nueva; muestra = 0; vuelta = 0; actua = mostrar; metaGiro = Math.round(metaGiro / VUELTA) * VUELTA; // de frente, para ver lo que se puso
+  marcar(); if (cambiando) return;
   cambiando = true;
   while (fila && adentro) {
     await cortina(1); await esperar(0.12);
@@ -140,6 +143,12 @@ async function salir() {
   const a = $('#cartel').animate([{ opacity: 1 }, { opacity: 0, transform: 'scale(.7) translateX(-30px)' }], { duration: 220, fill: 'forwards', easing: 'ease-in' });
   await esperar(0.62); vestidor.cerrar(); a.cancel();
 }
+// Girarla: arrastrando sobre el probador, o con las flechas
+const VUELTA = 2 * Math.PI, lienzo = $('#escenario');
+lienzo.onpointerdown = (e) => { if (!adentro || e.button) return; arrastre = { x: e.clientX, desde: metaGiro }; lienzo.setPointerCapture(e.pointerId); };
+lienzo.onpointermove = (e) => { if (arrastre) { metaGiro = arrastre.desde + (e.clientX - arrastre.x) * 0.022; vuelta = 0; } };
+lienzo.onpointerup = lienzo.onpointercancel = () => { arrastre = null; };
+for (const b of document.querySelectorAll('#girar button')) b.onclick = () => { metaGiro += Number(b.dataset.lado) * Math.PI / 4; vuelta = 0; };
 $('#ok').onclick = salir; $('#cerrar').onclick = salir;
 addEventListener('keydown', (e) => { if (e.key === 'Escape') salir(); });
 window.diagnostico = () => ({ adentro, puesto, cierre, cambiando, saliendo });
@@ -166,15 +175,16 @@ function cuadro(ms) {
   if (k !== partes.k) { partes.k = k; partes.telon.cerrar(k); partes.ruedo.cerrar(k); }
 
   if (u0() > 0.6) muestra -= dt; hace += ((muestra > 0 && u0() > 0.6 ? 1 : 0) - hace) * (1 - Math.exp(-7 * dt)); if (hace < 0.005) hace = 0;
+  giro += (metaGiro - giro) * (1 - Math.exp(-(arrastre ? 22 : 9) * dt));
   vuelta -= dt; espaldas += ((vuelta > 0 && vuelta < 2.3 ? 1 : 0) - espaldas) * (1 - Math.exp(-8 * dt)); if (espaldas < 0.002) espaldas = 0;
   const especialidad = especial(puesto), compas = Math.sin(t * 5.2), aplasta = [Math.max(0, compas), Math.max(0, -compas)];
   const come = escena.accesorios(dt, { amasar: especialidad === 'chef' ? hace : 0, dormir: especialidad === 'dormir' ? hace : 0, comer: especialidad === 'lentes3d' ? hace : 0, aplasta });
   const { gato } = escena; entra = adentro ? Math.min(1, entra + dt / 0.45) : 0;
   gato.raiz.visible = adentro && entra > 0.12 && cierre < 1; // cerrada no se ve, ni por arriba
   if (gato.raiz.visible) {
-    const lado = puntero ? limitar((puntero.x - CX) / 310, -1, 1) : 0, r = 0.10 + lado * 0.20 * (1 - hace) + 2.5 * espaldas, u = t - contento, salto = u > 0 && u < 0.5 ? Math.sin(u / 0.5 * Math.PI) : 0;
+    const lado = puntero ? limitar((puntero.x - CX) / 310, -1, 1) : 0, frente = 0.10 + (arrastre ? 0 : lado * 0.20 * (1 - hace)) + giro, r = frente + espaldas * (2.6 - frente + VUELTA * Math.round((frente - 2.6) / VUELTA)), u = t - contento, salto = u > 0 && u < 0.5 ? Math.sin(u / 0.5 * Math.PI) : 0;
     gato.raiz.rotation.y = r;
-    gato.posar({ t, faseCola: t * 2.4, marcha: pasos.paso({ x: 0, z: 0 }, r, gato.reposo, 0, dt), mirar: lado * 0.3 * (1 - hace), alza: 0.4, feliz: u < 1.3 && !come ? 1 : 0, parpadeo: especialidad === 'chef' ? hace > 0.5 : u > 1.3 && t % 3.7 < 0.13,
+    gato.posar({ t, faseCola: t * 2.4, marcha: pasos.paso({ x: 0, z: 0 }, r, gato.reposo, 0, dt), mirar: lado * 0.3 * (1 - hace), alza: 0.4, giro: limitar((metaGiro - giro) * 0.8, -1, 1), feliz: u < 1.3 && !come ? 1 : 0, parpadeo: especialidad === 'chef' ? hace > 0.5 : u > 1.3 && t % 3.7 < 0.13,
       sentar: hace, dormir: especialidad === 'dormir' ? hace : 0, teclear: especialidad === 'dormir' ? 0 : hace, teclas: aplasta, manos: come?.manos, gesto: come?.gesto, pesoGesto: come ? 1 : 0, objetivo: { x: Math.sin(r) * 0.66, z: Math.cos(r) * 0.66 } });
     gato.raiz.position.set(0, 0.02 + (0.25 * salto + 0.9 * (1 - tramo(entra, 0.1, 0.8))) * ESCALA, -0.05);
     const e = rebote(limitar((entra - 0.1) / 0.9, 0, 1)); gato.raiz.scale.set(2 - e, e, 2 - e).multiplyScalar(ESCALA); // entra con gorro y todo

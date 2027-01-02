@@ -26,9 +26,13 @@ function geometria(nombre) {
   g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setIndex(new THREE.BufferAttribute(leer(d.caras, Uint32Array), 1));
   return geometrias[nombre] = g;
 }
+// Un mismo moño en varios colores: se modela en grises y el color se multiplica
+export const TINTES = { mono: 0xff6fa8, 'mono-rojo': 0xe8414a, 'mono-amarillo': 0xffc53d, 'mono-celeste': 0x5cb8f0, 'mono-lila': 0xa98bec, 'mono-negro': 0x4a4450 };
+const tenidas = {};
 export function crearPieza(nombre, linea = 0.018) {
-  const grupo = new THREE.Group(), g = geometria(nombre);
-  grupo.add(new THREE.Mesh(g, pintura), new THREE.Mesh(g, borde(linea)));
+  const tinte = TINTES[nombre], grupo = new THREE.Group(), g = geometria(tinte ? 'mono' : nombre);
+  if (tinte && !tenidas[nombre]) { tenidas[nombre] = pintura.clone(); tenidas[nombre].color.set(tinte); }
+  grupo.add(new THREE.Mesh(g, tenidas[nombre] ?? pintura), new THREE.Mesh(g, borde(linea)));
   for (const m of grupo.children) m.frustumCulled = false;
   return grupo;
 }

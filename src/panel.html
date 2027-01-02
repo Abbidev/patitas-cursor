@@ -15,14 +15,16 @@
   .acciones { display: flex; gap: 8px; }
   .acciones .secundario { padding: 6px 12px; }
   #cerrar { position: absolute; right: 9px; top: 9px; }
-  .pestanas { margin: 0 20px; }
-  .pestanas button { min-width: 58px; }
+  .pestanas { margin: 0 16px; }
+  .pestanas button { min-width: 54px; }
   .cuerpo { flex: 1; min-height: 0; overflow-y: auto; padding: 12px 14px; scrollbar-width: thin; scrollbar-color: var(--borde) transparent; }
   .cartas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; margin-bottom: 10px; }
   .cartas button { display: grid; justify-items: center; align-content: center; gap: 2px; height: 104px; padding: 0; border-radius: 9px; background: var(--alto); border: 2px solid transparent; color: var(--gris); font-size: 13px; }
   .cartas button:hover { border-color: var(--borde); color: var(--tinta); }
   .cartas [aria-checked=true] { background: var(--elegido); border-color: var(--tinta); color: var(--tinta); font-weight: 600; }
-  .cartas canvas { width: 92px; height: 74px; }
+  #mascotas .cartas { grid-template-columns: 1fr 1fr; margin: 0; }
+  #mascotas button { height: 119px; font-size: 14px; }
+  .cartas canvas { width: 112px; height: 90px; }
   .cartas.punteros button { height: 84px; }
   .cartas.punteros svg { width: 44px; height: 44px; overflow: visible; }
   .cartas.teclados { grid-template-columns: repeat(4, 1fr); }
@@ -64,11 +66,12 @@
   </header>
   <nav class="pestanas" role="tablist" aria-label="Secciones"></nav>
   <div class="cuerpo">
-    <section id="mascota">
-      <div class="opciones cartas mascotas" data-clave="diseno" aria-label="Mascota"></div>
+    <section id="mascotas"><div class="opciones cartas" data-clave="diseno" aria-label="Mascota"></div></section>
+    <section id="aspecto">
       <div class="grupo">
         <div class="fila" id="fila-gato"><span>Color</span><div class="opciones muestras" data-clave="color" aria-label="Color de la mascota"></div></div>
         <div class="fila" id="fila-perro"><span>Color</span><div class="opciones muestras" data-clave="colorPerro" aria-label="Color de la mascota"></div></div>
+        <div class="fila" id="fila-hueso"><span>Color</span><div class="opciones muestras" data-clave="colorHueso" aria-label="Color de la mascota"></div></div>
         <label class="fila medidor"><span>Tamaño</span><input type="range" data-rango="tamano"><output></output></label>
         <label class="fila medidor"><span>Borde blanco</span><input type="range" data-rango="borde"><output></output></label>
       </div>
