@@ -367,7 +367,7 @@ export function crearDiseno(clave) {
   const h = new THREE.Vector3(), q = new THREE.Vector3(), destino = new THREE.Vector3(), base = new THREE.Vector3(), cad = new THREE.Vector3(), centro = new THREE.Vector3(), punta = new THREE.Vector3();
 
   function posar({ t = 0, fase = 0, faseCola = 0, andar = 0, sentar = 0, dormir = 0, golpe = null, arrastrar = 0, bola: enBola = 0, anguloBola = 0,
-    mareo = 0, giro = 0, objetivo = { x: 0, z: 1 }, parpadeo = false, girar = 0, feliz = 0, gesto = null, pesoGesto = 1, marcha = null, mirar = 0, teclear = 0, teclas = [0, 0], alcance = [0, 0], alza: levanta = 1 }) {
+    mareo = 0, giro = 0, objetivo = { x: 0, z: 1 }, parpadeo = false, girar = 0, feliz = 0, gesto = null, pesoGesto = 1, marcha = null, mirar = 0, teclear = 0, teclas = [0, 0], alcance = [0, 0], manos = null, alza: levanta = 1 }) {
     const quieto = Math.max(sentar, dormir), sentado = sentar * (1 - dormir);
     const tg = golpe ? golpe.t : 9, doble = golpe?.tipo === 'medio';
     const peso = tramo(tg, 0, 0.05) * (1 - tramo(tg, 0.24, DURACION_GOLPE)), baja = tramo(tg, 0.05, IMPACTO);
@@ -380,7 +380,7 @@ export function crearDiseno(clave) {
 
     const r = tramo(enBola, 0, 1); // voltereta
     const d = Math.hypot(objetivo.x, objetivo.z) || 1;
-    const avance = limitar(d - 0.42, 0, 1.1) * arrastrar / d; // solo al arrastrar: en el click no se mueve del lugar
+    const avance = Math.max(limitar(d - 0.42, 0, 1.1) * arrastrar, limitar(d - 0.75, 0, 0.8) * peso) / d;
     raiz.position.set(objetivo.x * avance, 0, objetivo.z * avance);
     raiz.rotation.z = Math.sin(t * 5) * 0.12 * mareo; raiz.rotation.x = Math.cos(t * 5) * 0.07 * mareo;
     cuerpo.position.set(0, 0, 0.22 * sentado * (1 - atras)); // sentado se corre para no alejar la cara
@@ -424,7 +424,7 @@ export function crearDiseno(clave) {
         q.set(mezcla(p.x, h.x, quieto), alturaPie + p.y + 0.05 * Math.sin(Math.PI * quieto), mezcla(p.z - cuerpo.position.z, h.z + 0.03, quieto));
       }
       q.lerp(base.set(s * 0.14, alturaPie, h.z + 0.24), dormir);
-      if (teclear) q.lerp(base.set(s * (0.17 - 0.09 * alcance[s > 0 ? 0 : 1]), alturaPie + ALTO_TECLADO + 0.16 * (1 - teclas[s > 0 ? 0 : 1]), TECLADO - 0.10 + AL_ESPACIO * alcance[s > 0 ? 0 : 1] - cuerpo.position.z), teclear);
+      if (teclear) q.lerp(manos ? base.set(...manos[s > 0 ? 0 : 1]).setZ(manos[s > 0 ? 0 : 1][2] - cuerpo.position.z) : base.set(s * (0.17 - 0.09 * alcance[s > 0 ? 0 : 1]), alturaPie + ALTO_TECLADO + 0.16 * (1 - teclas[s > 0 ? 0 : 1]), TECLADO - 0.10 + AL_ESPACIO * alcance[s > 0 ? 0 : 1] - cuerpo.position.z), teclear);
       const w = Math.max(pg, arrastrar);
       if (w > 0.001) {
         const abre = s * (doble || arrastrar > 0.1 ? 0.14 : 0.36 * (1 - baja));
@@ -433,7 +433,7 @@ export function crearDiseno(clave) {
         q.lerp(cuerpo.worldToLocal(destino), w);
       }
       eje.copy(q).sub(h); // nunca mas larga que un 25% de lo normal
-      const max = D.pata.l * (1.25 + 0.2 * pg + (0.6 + 0.5 * alcance[s > 0 ? 0 : 1]) * teclear) + 0.05;
+      const max = D.pata.l * (1.25 + 0.2 * pg + (0.6 + (manos ? 1 : 0.5 * alcance[s > 0 ? 0 : 1])) * teclear) + 0.05;
       if (eje.length() > max) q.copy(h).addScaledVector(eje.normalize(), max);
       if (r) { h.lerp(polar(1.25, 0.8, s * HOMBRO.x), r); q.lerp(polar(2.45, 1.45, s * 0.13), r); }
       L.pieDel.position.copy(q); q.z -= 0.02; unir(L.brazo, h, q); L.hombro.position.copy(h);
@@ -472,7 +472,7 @@ export function crearDiseno(clave) {
     for (const o of ojos) { o.visible = !dormido && !mareado; o.scale.setScalar(1 + 0.12 * atras); }
     for (const o of cerrados) o.visible = dormido;
     for (const e of espirales) { e.visible = mareado; e.espiral.rotation.z = -t * 7; }
-    const cara = mareado ? 'triste' : dormido && !parpadeo ? 'normal' : gesto && pesoGesto > 0.5 ? gesto : contento ? 'feliz' : 'normal';
+    const cara = mareado ? 'triste' : dormido && !parpadeo ? 'normal' : gesto && pesoGesto > 0.5 ? (gesto === 'come' ? 'huh' : gesto) : contento ? 'feliz' : 'normal';
     for (const k in bocas) bocas[k].visible = k === cara;
     for (const o of cejas) o.visible = cara === 'enojo';
     gota.visible = orbita.visible = mareado;
@@ -491,6 +491,6 @@ export function crearDiseno(clave) {
   }
 
   pintar('naranja');
-  return { raiz, pintar, posar, teclado: TECLADO,
-    sosten: { grupo: cabeza, centro: [0, 0, 0], radios: R, lentes: { en: [0.02, R[2] + 0.02], escala: 1 }, almohada: 0.75 }, reposo: { x: HOMBRO.x, del: HOMBRO.z - 0.45 + 0.03, tra: -0.43 } };
+  return { raiz, pintar, posar, distancia: 1.1, teclado: TECLADO,
+    sosten: { grupo: cabeza, centro: [0, 0, 0], radios: R, lentes: { en: [0.02, R[2] + 0.02], escala: 1 }, almohada: 0.75, hocico: [0, -0.35 * R[1], R[2]], espalda: { grupo: torso, en: [0, B.medio * 0.95, B.hombro * 0.35], escala: 0.9 } }, reposo: { x: HOMBRO.x, del: HOMBRO.z - 0.45 + 0.03, tra: -0.43 } };
 }

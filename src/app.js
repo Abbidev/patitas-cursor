@@ -3,6 +3,7 @@ import { crearMovimiento, crearMareo, crearBolita } from './movimiento.js';
 import { crearPasos } from './pasos.js';
 import { crearSonidos } from './sonidos.js';
 import { PUNTEROS } from './punteros.js';
+import { especial } from './cosmeticos.js';
 import { IMPACTO, DURACION_GOLPE } from './tiempos.js';
 
 const puntero = document.getElementById('puntero');
@@ -20,7 +21,7 @@ let cfg = null, unidad = 34, lado = 0, listo = false, estado = {};
 let previo = null, abajo = null, antes = {}, ultimaVez = 0, ultimaAccion = 0;
 let golpe = null, fase = 0, mirar = 0, faseCola = 0, ultimoRodar = -9, finMareo = -9;
 let gesto = null, pesoGesto = 0, falsa = null; // falsa: mouse simulado, solo para la prueba
-let ultimaTecla = -9, ultimoToque = -9, ultimoEspacio = -9, escribiendo = false, teclear = 0, movido = 0, amasar = 0, sale = null;
+let ultimaTecla = -9, ultimoToque = -9, ultimoEspacio = -9, escribiendo = false, teclear = 0, movido = 0, amasar = 0, comer = 0, proximoPan = 0, sale = null;
 let rumbo = 0, andar = 0, sentar = 0, dormir = 0, arrastrar = 0, bola = 0, mareo = 0, dormido = false;
 
 nativo.alConfigurar((c) => {
@@ -62,6 +63,19 @@ function rayitas(fuerte, x, y) {
   e.style.transform = `translate(${x}px, ${y}px) scale(1, ${SEN}) rotate(${angulo}rad) scale(${(unidad / 34) * (fuerte ? 1.25 : 0.95) * (cfg.borde ? 1.25 : 1)})`;
   caja.before(e); // debajo del gato
   setTimeout(() => e.remove(), 280);
+}
+
+// Un pancito recien horneado que sube al lado de la mascota, mientras amasa
+const PAN = `<svg viewBox="0 0 64 44"><defs><linearGradient id="miga" x1="0" y1="0" x2=".25" y2="1"><stop offset="0" stop-color="#ffd58c"/><stop offset=".5" stop-color="#f3a851"/><stop offset="1" stop-color="#cf7434"/></linearGradient></defs>
+  <path d="M7 31C2 21 9 12 19 11C25 4 39 3 45 9C56 9 63 19 58 30C56 37 49 39 32 39C15 39 9 37 7 31Z" fill="url(#miga)" stroke="#fff" stroke-width="8" stroke-linejoin="round"/>
+  <path d="M7 31C2 21 9 12 19 11C25 4 39 3 45 9C56 9 63 19 58 30C56 37 49 39 32 39C15 39 9 37 7 31Z" fill="url(#miga)" stroke="#5a2f1c" stroke-width="2.6" stroke-linejoin="round"/>
+  <path d="M10 31C15 36 48 37 55 30C53 35 47 36.600 32 36.600C17 36.600 12 35 10 31Z" fill="#b65f2b" opacity=".55"/>
+  <g fill="#fff0cc" stroke="#a9592a" stroke-width="1.500"><path d="M17 15C23 16 26 21 25 27C20 25 16 21 17 15Z"/><path d="M29 11C36 13 39 19 37 26C31 23 28 17 29 11Z"/><path d="M42 12C49 14 51 20 49 26C44 23 41 18 42 12Z"/></g>
+  <path d="M10 21C11 17 14 15 17 14.500" fill="none" stroke="#fff3d6" stroke-width="2.600" stroke-linecap="round"/><circle cx="54" cy="21" r="1.500" fill="#fff3d6"/></svg>`;
+function pan() {
+  const e = document.createElement('div'); e.className = 'pan'; e.innerHTML = `<span>+1</span>${PAN}`;
+  if (previo.x + unidad * 3.2 > cfg.pantalla.ancho) e.classList.add('izq'); // contra el borde de la pantalla sale del otro lado
+  e.style.fontSize = `${unidad * 0.56}px`; e.onanimationend = (a) => { if (a.target === e) e.remove(); }; caja.append(e);
 }
 
 function golpear(tipo) { bolita.cortar(); golpe = { tipo, t: 0, sono: false }; ultimaAccion = ultimaVez; }
@@ -126,15 +140,17 @@ function cuadro(ms) {
   const quieto = t - ultimaAccion;
   andar = suave(andar, Math.min(1, m.camino / dt / 5 + m.giro / dt / 8), 12, dt);
   sentar = suave(sentar, escribiendo || quieto > SENTARSE ? 1 : 0, escribiendo ? 14 : quieto > SENTARSE ? 6 : 18, dt);
-  const siesta = quieto > DORMIRSE, cocina = cfg.cosmeticos?.cabeza === 'chef'; // con el gorro de chef no duerme: amasa
-  dormir = suave(dormir, siesta && !cocina ? 1 : 0, siesta ? 3 : 18, dt);
+  const siesta = quieto > DORMIRSE, hace = especial(cfg.cosmeticos), cocina = hace === 'chef', cine = hace === 'lentes3d'; // con el gorro de chef amasa y con los lentes 3D come pochoclos
+  dormir = suave(dormir, siesta && !cocina && !cine ? 1 : 0, siesta ? 3 : 18, dt);
   amasar = suave(amasar, siesta && cocina ? 1 : 0, siesta ? 5 : 18, dt); if (amasar < 0.005) amasar = 0;
+  comer = suave(comer, siesta && cine ? 1 : 0, siesta ? 5 : 18, dt); if (comer < 0.005) comer = 0;
+  if (amasar < 0.9) proximoPan = t + 2.5; else if (t > proximoPan) { pan(); proximoPan = t + 4; }
   arrastrar = suave(arrastrar, abajo?.arrastra ? 1 : 0, 14, dt);
   const rodada = bolita.paso(dt);
   if (rodada.activa) ultimaAccion = t;
   bola = Math.max(0, Math.min(1, bola + (rodada.activa ? dt : -dt) / 0.15));
   mareo = suave(mareo, t < finMareo ? 1 : 0, 7, dt);
-  if (quieto > DORMIRSE !== dormido) { dormido = !dormido; if (!cocina) sonidos.sonar(dormido ? 'dormir' : 'despertar'); }
+  if (quieto > DORMIRSE !== dormido) { dormido = !dormido; if (!cocina && !cine) sonidos.sonar(dormido ? 'dormir' : 'despertar'); }
   const { reposo } = escena.gato;
   const marcha = pasos.paso(m.pos, m.rumbo, reposo, Math.max(sentar, dormir, bola), dt);
   // Las fases se acumulan: asi cambiar la velocidad nunca produce saltos
@@ -151,18 +167,19 @@ function cuadro(ms) {
   const { gato } = escena;
   // Al escribir se da vuelta hacia la pantalla, para que se vea el teclado
   const haciaVos = Math.atan2(Math.sin(0.35 - m.rumbo), Math.cos(0.35 - m.rumbo));
-  gato.raiz.rotation.y = m.rumbo + haciaVos * Math.max(teclear, amasar);
+  gato.raiz.rotation.y = m.rumbo + haciaVos * Math.max(teclear, amasar, comer);
   const compas = Math.sin(t * 5.2), aplasta = [Math.max(0, compas), Math.max(0, -compas)];
   const toques = escena.teclado.paso(dt, teclear), teclas = amasar > teclear ? aplasta : toques;
-  escena.accesorios(amasar, dormir, aplasta);
-  gato.posar({ feliz: golpe ? 1 : 0, gesto, pesoGesto, t, fase, faseCola, andar, sentar, dormir, arrastrar, mareo, bola, anguloBola: rodada.angulo, golpe, marcha, mirar, teclear: Math.max(teclear, amasar), teclas, alcance: escena.teclado.alcance,
+  const pochoclos = escena.accesorios(dt, { amasar, dormir, comer, aplasta });
+  if (pochoclos) { gesto = pochoclos.gesto; pesoGesto = 1; }
+  gato.posar({ feliz: golpe ? 1 : 0, gesto, pesoGesto, t, fase, faseCola, andar, sentar, dormir, arrastrar, mareo, bola, anguloBola: rodada.angulo, golpe, marcha, mirar, teclear: Math.max(teclear, amasar, comer), manos: comer > teclear ? pochoclos?.manos : null, teclas, alcance: escena.teclado.alcance,
     giro: m.falta, objetivo: { x: gx - m.pos.x, z: gz - m.pos.z },
     parpadeo: amasar > 0.5 || t % 3.7 < 0.13, girar: Math.sin(t * 0.6) * 0.3 * sentar });
   zzz.classList.toggle('si', dormir > 0.8);
 
   caja.style.transform = `translate(${m.pos.x * unidad - lado / 2}px, ${m.pos.z * unidad * SEN - lado / 2}px)`;
   dibujar();
-  estado = { x, y, rumbo: m.rumbo, sentar, dormir, bola, mareo, teclear, amasar, enAire: marcha.enAire };
+  estado = { x, y, rumbo: m.rumbo, sentar, dormir, bola, mareo, teclear, amasar, comer, panes: document.querySelectorAll('.pan').length, enAire: marcha.enAire };
 }
 requestAnimationFrame(cuadro);
 window.diagnostico = () => ({ ...estado, puntero: puntero.childElementCount, visible: caja.style.visibility, lado });

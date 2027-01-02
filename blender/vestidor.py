@@ -62,6 +62,17 @@ def lamina(f, nu, nv, g):
 def caja(c, t):
     x, y, z = np.array(t) / 2; p = np.array([(a, b, d) for a in (-x, x) for b in (-y, y) for d in (-z, z)]) + np.array(c)
     return p, [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)]
+# Volumenes que se funden entre si, como en gato.py: f(puntos) da la distancia a la superficie
+largo = lambda v: np.sqrt((v * v).sum(-1))
+def elipse(p, c, r):
+    q = p - np.array(c); r = np.array(r); a, b = largo(q / r), largo(q / (r * r)); return a * (a - 1) / np.maximum(b, 1e-6)
+def unir(a, b, k): h = np.maximum(k - np.abs(a - b), 0) / k; return np.minimum(a, b) - h * h * h * k / 6
+def sacar(a, b, k): return -unir(-a, b, k)
+def volumen(f, lo, hi, v=.014):
+    import openvdb
+    lo, hi = np.array(lo, float), np.array(hi, float); n = np.ceil((hi - lo) / v).astype(int)
+    g = np.stack(np.meshgrid(*[lo[i] + v * np.arange(n[i]) for i in range(3)], indexing='ij'), -1); vg = openvdb.FloatGrid(1.); vg.copyFromArray(f(g).astype(np.float32))
+    p, tri, quad = vg.convertToPolygons(isovalue=0., adaptivity=0.); return lo + p * v, [tuple(int(i) for i in q) for q in quad] + [tuple(int(i) for i in t) for t in tri]
 def poner(grupo, pc, color, **k): p, c = pc; return pieza(grupo, p, orientar(p, c), color, **k)
 
 # ---------- Probador redondo. El piso queda en alto 0. Se modela sin color: lo pone la app segun el tema (src/estilo.css)
@@ -80,9 +91,18 @@ poner('ruedo', lamina(tela(.925, 1), PLIEGUES * 20 + 1, 3, .034), 0xffffff)
 
 # ---------- Cosmeticos
 # Gorro de chef
-lob = lambda a: 1 + .065 * cos(7 * a)
-poner('chef', torno([(.0, .33), (.205, .33), (.212, .36), (.212, .54), (.20, .56), (0, .56)], 48), 0xfffdf8)
-poner('chef', torno([(.19, .535), (.26, .56), (.335, .63), (.36, .71), (.34, .79), (.27, .85), (.15, .88), (0, .885)], 84, lob), lambda p: mez(hexa(0xe9e2ee), hexa(0xffffff), tr(np.hypot(p[:, 0], p[:, 2]) / (1e-6 + .36), .1, .95) * .8 + .2 * tr(p[:, 1], .55, .8)))
+# Banda con tablas y, arriba, globos de tela que se juntan en pliegues marcados
+tablas = lambda a: 1 + .022 * np.abs(cos(6 * a)) ** .5
+poner('chef', torno([(.0, .33), (.222, .33), (.230, .345), (.226, .44), (.232, .55), (.20, .58), (0, .58)], 120, tablas), lambda p: mez(hexa(0xd9d2e2), hexa(0xffffff), tr(np.abs(cos(6 * np.arctan2(p[:, 0], p[:, 2]))), .02, .30)))
+GLOBOS = [((.0, .76, -.02), (.33, .24, .32))] + [((.310 * sen(a) + .0, .715 + .04 * sen(2.3 * k), .300 * cos(a) - .02), (.230, .205, .225)) for k, a in enumerate(np.linspace(0, 2 * pi, 7)[:-1] + .35)] + [((-.11, .94, .03), (.23, .17, .21)), ((.14, .92, -.05), (.21, .17, .21))]
+def globos(p): return np.stack([elipse(p, c, r) for c, r in GLOBOS])
+def f_chef(p):
+    d = globos(p); r = d[0]
+    for k in d[1:]: r = unir(r, k, .035)
+    return -unir(-r, p[..., 1] - .565, .03)
+def tela_chef(p):
+    d = np.sort(globos(p), 0); pliegue = (1 - tr(d[1] - d[0], .004, .055)) * tr(p[:, 1], .55, .62); return mez(mez(hexa(0xffffff), hexa(0xcfc6dc), pliegue * .75), hexa(0xded6e6), (1 - tr(p[:, 1], .55, .68)) * .6)
+poner('chef', volumen(f_chef, (-.62, .50, -.62), (.62, 1.18, .62), .021), tela_chef)
 # Gorro de dormir
 GP = [(0, .34, -.02), (.0, .52, -.04), (.10, .70, -.06), (.30, .74, -.04), (.45, .60, .02), (.50, .44, .06)]
 def rayas(p):
@@ -115,7 +135,76 @@ for s in (-1, 1):
     poner('anteojos', tubo([(s * .375, .02, -.04), (s * .47, .035, -.16), (s * .515, .05, -.36)], [.017, .017, .014], 10, 14), 0x8a5bd6)
 poner('anteojos', tubo([(-.072, .015, .002), (0, .045, .016), (.072, .015, .002)], [.017] * 3, 10, 12), 0x8a5bd6)
 
+# Anteojos 3D de carton: rojo y celeste
+def placa3d(p):
+    q = np.abs(p - np.array([0, 0, 0])); m = np.stack([q[..., 0] - .345, q[..., 1] - .100], -1)
+    d = largo(np.maximum(m, 0)) + np.minimum(m.max(-1), 0) - .055
+    nariz = largo((p - np.array([0, -.155, 0]))[..., :2] / [.100, .150]) - 1
+    d = np.maximum(d, -nariz * .085)
+    for s in (-1, 1):
+        v = np.stack([np.abs(p[..., 0] - s * .2137) - .088, np.abs(p[..., 1] - .004) - .058], -1); d = np.maximum(d, -(largo(np.maximum(v, 0)) + np.minimum(v.max(-1), 0) - .028))
+    z = p[..., 2] + .32 * p[..., 0] ** 2
+    return -unir(-d, np.abs(z) - .016, .012)
+poner('lentes3d', volumen(placa3d, (-.46, -.22, -.14), (.46, .22, .06), .0125), 0xfffdf6)
+for s, col in ((1, 0xff4257), (-1, 0x27b9f2)):   # el rojo queda a la izquierda de quien lo mira
+    poner('lentes3d', grilla(lambda u, v, s=s: (s * .2137 + (u - .5) * .235, .004 + (v - .5) * .175, -.32 * (s * .2137 + (u - .5) * .235) ** 2 + .004 + .012 * sen(pi * u) * sen(pi * v)), 12, 8), lambda p, col=col: mez(hexa(col), np.array([255., 255, 255]), (1 - tr(np.abs(p[:, 0] * .8 - p[:, 1] - (.10 if p[0, 0] > 0 else -.24)), .012, .022)) * .65))
+    poner('lentes3d', tubo([(s * .385, .03, -.055), (s * .475, .035, -.16), (s * .515, .05, -.36)], [.022, .020, .014], 10, 14), 0xfffdf6)
+# Gorro de tiburon: una capucha que abraza la cabeza. La boca enmarca la cara
+RC = np.array([.515, .46, .46])
+def cabezon(p, g=0):
+    d = elipse(p, (0, 0, 0), RC + g)
+    for s in (1, -1): d = unir(d, elipse(p, RC * [s * .45, .12 - .44, .12], RC * [.57, .55, .67] + g), .16)
+    return d
+def boca_tib(p, g=0):  # por donde asoma la cara
+    q = p / RC; return (np.sqrt((q[..., 0] / (.80 + g)) ** 2 + ((q[..., 1] + .34) / (.83 + g)) ** 2) - 1) * .36
+def f_tib(p):
+    d = unir(cabezon(p, .050), elipse(p, RC * [0, .60, .66], [.37, .15, .20]), .10)     # el hocico, como visera
+    d = sacar(d, np.maximum(boca_tib(p), -p[..., 2] - .02), .03)
+    d = np.maximum(d, -cabezon(p, .004))
+    return -unir(-d, p[..., 1] + .40 + .20 * p[..., 2], .02)
+def col_tib(p):
+    alto = p[:, 1] - .10 * tr(p[:, 2], 0, .4); c = mez(hexa(0xfbf7f2), hexa(0x8d9aab), tr(alto - np.interp(p[:, 2], [-.45, -.10, .15, .40], [-.12, .06, .25, .30]), -.015, .015))
+    return mez(c, hexa(0xe2384f), (1 - tr(boca_tib(p), .012, .022)) * tr(p[:, 2], .0, .06))
+poner('tiburon', volumen(f_tib, (-.68, -.50, -.60), (.68, .62, .66), .023), col_tib)
+def lomo_aleta(u, v):  # aleta de arriba: perfil de tiburon, gruesa abajo y fina en el borde
+    a = 2 * pi * u; w = (1 - v) ** .8; return .050 * sen(a) * (.25 + .75 * w) * (1 - .6 * v), .44 + .34 * v, -.06 + .19 * cos(a) * w * (1 - .1 * v) - .20 * v ** 1.6
+poner('tiburon', grilla(lomo_aleta, 28, 16, cu=True), 0x8d9aab)
+for s in (-1, 1):
+    def lado(u, v, s=s):
+        a = 2 * pi * u; w = .25 + .75 * sen(pi * np.clip(v * .8 + .12, 0, 1)); return s * (.545 + .23 * v), -.20 - .13 * v + .024 * sen(a) * w, -.10 - .07 * v + .100 * cos(a) * w * (1 - .35 * v)
+    poner('tiburon', grilla(lado, 24, 14, cu=True), 0x8d9aab)
+    poner('tiburon', esfera((s * .335, .375, .385), .058, 24), lambda p, s=s: mez(hexa(0x1c1720), np.array([255., 255, 255]), 1 - tr(largo(p - np.array([s * .335 - .018, .398, .432])), .017, .022)))
+for k in np.linspace(-.80, .80, 7):   # dientes sobre el borde de arriba
+    x = .80 * sen(k) * RC[0] * .97; y = (-.34 + .83 * cos(k) * .99) * RC[1]; r = .042 if abs(k) < .6 else .034
+    z = np.sqrt(max(0, 1 - (x / .565) ** 2 - ((y) / .51) ** 2)) * .51 + (.05 if abs(k) < .3 else .035 if abs(k) < .6 else .0)
+    p, c = torno([(0, -.085), (.010, -.078), (r, .012), (0, .02)], 10); p = p * [1, 1, .55]; g = -k * .55
+    p = np.stack([p[:, 0] * cos(g) - p[:, 1] * sen(g), p[:, 0] * sen(g) + p[:, 1] * cos(g), p[:, 2]], 1) + [x, y, z]; poner('tiburon', (p, c), 0xffffff)
+
+# ---------- Espalda: el cero es el lomo, a la altura de los hombros
+def f_moch(p):
+    d = elipse(p, (0, .15, 0), (.205, .165, .215)); q = np.abs(p - np.array([0, .13, 0])) - np.array([.165, .13, .185])
+    c = largo(np.maximum(q, 0)) + np.minimum(q.max(-1), 0) - .05; return unir(c, d, .08)
+poner('mochila', volumen(f_moch, (-.30, -.10, -.32), (.30, .40, .32), .021), lambda p: mez(hexa(0xff7d6b), hexa(0xe85a55), 1 - tr(p[:, 1], .0, .12)))
+poner('mochila', volumen(lambda p: (lambda q: largo(np.maximum(q, 0)) + np.minimum(q.max(-1), 0) - .035)(np.abs(p - np.array([0, .115, -.235])) - np.array([.10, .055, .03])), (-.20, -.02, -.34), (.20, .25, -.13), .018), 0xffc861)
+poner('mochila', tubo([(-.135, .17, -.262), (0, .182, -.302), (.135, .17, -.262)], [.010] * 3, 8, 12), 0x8a4a3a)
+poner('mochila', tubo([(-.06, .315, 0), (-.05, .385, 0), (.05, .385, 0), (.06, .315, 0)], [.017] * 4, 10, 20), 0x8a4a3a)
+for s in (-1, 1): poner('mochila', tubo([(s * .15, .22, .20), (s * .235, .07, .27), (s * .275, -.13, .17), (s * .245, -.17, .0)], [.024] * 4, 10, 24), 0xffc861)
+for s in (-1, 1):   # alitas: tres plumas gorditas por lado
+    for a, l, an, y in ((.95, .40, .088, .10), (.45, .34, .080, .055), (-.02, .26, .070, .02)):
+        def pluma(p, s=s, a=a, l=l, an=an, y=y):
+            t = (p[:, 0] + 1) / 2; x = t * l; h = p[:, 1] * an * (.55 + .6 * t) + .05 * sen(t * pi); X = x * cos(a) - h * sen(a); Y = x * sen(a) + h * cos(a); return np.stack([s * (.07 + X), .03 + y + Y, p[:, 2] * .050 * (1 - .3 * t) - .16 * t], 1)
+        p, c = esfera((0, 0, 0), 1, 28, pluma); poner('alitas', (p, c), lambda p: mez(hexa(0xffffff), hexa(0xd6e6fb), 1 - tr(np.abs(p[:, 0]), .08, .30)))
+
 # ---------- Para las siestas especiales
+# Balde de pochoclos
+def pochoclo(c, r, k):
+    g = np.random.default_rng(k); q = [(g.normal(size=3)) for _ in range(5)]; q = [v / np.linalg.norm(v) for v in q]; c = np.array(c)
+    return lambda p: np.minimum.reduce([largo(p - c - v * r * .62) - r * .60 for v in q] + [largo(p - c) - r * .62])
+def col_poch(c, r): return lambda p: mez(hexa(0xffd873), hexa(0xfffbea), tr(largo(p - np.array(c)), r * .62, r * 1.02))
+poner('balde', torno([(0, 0), (.150, 0), (.156, .012), (.212, .30), (.214, .312), (.20, .316), (.19, .28), (0, .27)], 96, lambda a: 1 + .012 * cos(16 * a)), lambda p: np.where(((np.floor(np.arctan2(p[:, 0], p[:, 2]) / pi * 8) % 2 == 0) & (p[:, 1] < .305))[:, None], hexa(0xf0404f), hexa(0xfffaf2)))
+MONTON = [(.135 * sen(a), .315 + .01 * (i % 3), .135 * cos(a)) for i, a in enumerate(np.linspace(0, 2 * pi, 9)[:-1])] + [(.065 * sen(a), .365, .065 * cos(a)) for a in (.3, 2.4, 4.5)] + [(0, .345, 0)]
+for i, c in enumerate(MONTON): poner('balde', volumen(pochoclo(c, .060, i), np.array(c) - .085, np.array(c) + .085, .0125), col_poch(c, .060))
+poner('pochoclo', volumen(pochoclo((0, 0, 0), .058, 40), (-.085,) * 3, (.085,) * 3, .0125), col_poch((0, 0, 0), .058))
 poner('masa', caja((0, .025, 0), (1.02, .05, .60)), 0xd9a066, redondeo=.022)
 poner('bollo', torno([(0, 0), (.27, 0), (.315, .035), (.30, .085), (.22, .125), (.10, .14), (0, .142)], 40, lambda a: 1 + .06 * cos(3 * a + .4) + .03 * cos(5 * a)), lambda p: mez(hexa(0xf2d9ac), hexa(0xfff1d2), p[:, 1] / .13))
 def almohada(p):

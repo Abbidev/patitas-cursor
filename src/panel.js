@@ -15,7 +15,7 @@ const LLAVES = [
 ];
 const SONIDOS = [ // llave, nombre, detalle y el que se escucha de muestra al prenderlo
   ['sonidoClick', 'Clicks', 'Al hacer click', 'golpe'], ['sonidoScroll', 'Scroll', 'Al girar la rueda', 'rodar'],
-  ['sonidoTeclas', 'Teclado', 'Cuando el gatito escribe con vos', 'tecla'], ['sonidoOtros', 'Otros', 'Mareo, siesta y vestidor', 'despertar'],
+  ['sonidoTeclas', 'Teclado', 'Cuando tu mascota escribe con vos', 'tecla'], ['sonidoOtros', 'Otros', 'Mareo, siesta y vestidor', 'despertar'],
 ];
 const $ = (s) => document.querySelector(s), inputs = {}, sonidos = crearSonidos();
 let cfg = null, golpe = null, muestra = 0, teclear = 0, proxima = 0; // muestra: segundos que la mascota sigue escribiendo para mostrar el teclado
@@ -48,7 +48,7 @@ function armar(opciones, rangos) {
       const b = document.createElement('button'); b.setAttribute('role', 'radio'); b.valor = valor;
       if (caja.classList.contains('muestras')) { b.style.background = hex ?? (clave === 'color' ? COLORES : TECLADOS)[valor]; b.title = nombre; b.setAttribute('aria-label', nombre); }
       else b.textContent = nombre;
-      b.onclick = () => { panel.cambiar(clave, valor); if (clave === 'color' || clave === 'diseno') golpe = { tipo: 'izq', t: 0 }; if (clave === 'teclado') muestra = 2.6; };
+      b.onclick = () => { panel.cambiar(clave, valor); if (['color', 'colorPerro', 'diseno'].includes(clave)) golpe = { tipo: 'izq', t: 0 }; if (clave === 'teclado') muestra = 2.6; };
       caja.append(b);
     }
     caja.onkeydown = (e) => { // con las flechas se pasa de una opcion a otra
@@ -69,9 +69,10 @@ panel.alConfigurar((c, opciones, rangos) => {
   for (const i of document.querySelectorAll('[data-rango]')) { i.value = c[i.dataset.rango]; medidor(i); }
   for (const b of $('#sonidos').children) { b.setAttribute('aria-pressed', c[b.dataset.sonido]); b.disabled = !c.volumen || (b.dataset.sonido === 'sonidoTeclas' && !c.escribir); }
   for (const [fila, si] of [['#fila-teclado', c.escribir], ['#fila-puntero', c.puntero !== 'no']]) { $(fila).classList.toggle('apagada', !si); for (const b of $(fila).querySelectorAll('button')) b.disabled = !si; }
+  $('#fila-gato').hidden = c.diseno === 'S'; $('#fila-perro').hidden = c.diseno !== 'S';
   $('#pausar').textContent = c.pausado ? 'Reanudar' : 'Pausar'; $('.vista').classList.toggle('pausada', c.pausado);
   $('#nombre').textContent = opciones.diseno.find(([v]) => v === c.diseno)[1]; $('#estado').textContent = c.pausado ? 'En pausa' : 'Siguiendo tu mouse';
-  escena.elegir(c.diseno); escena.gato.pintar(c.color); escena.vestir(c.cosmeticos); escena.teclado.pintar(c.teclado); escena.borde(c.borde ? 5 : 0);
+  escena.elegir(c.diseno); escena.gato.pintar(c.diseno === 'S' ? c.colorPerro : c.color); escena.vestir(c.cosmeticos); escena.teclado.pintar(c.teclado); escena.borde(c.borde ? 5 : 0);
   if (animar) requestAnimationFrame(cuadro);
 });
 $('#vestidor').onclick = () => panel.vestidor();
@@ -89,7 +90,7 @@ function cuadro(ms) { // la ventana escondida no pide cuadros, asi que no gasta
   gato.raiz.rotation.y = r; muestra -= dt; proxima -= dt; teclear += ((muestra > 0 ? 1 : 0) - teclear) * (1 - Math.exp(-14 * dt)); if (teclear < 0.005) teclear = 0;
   if (muestra > 0.3 && proxima < 0) { escena.teclado.apretar(Math.random() < 0.2); proxima = 0.13 + Math.random() * 0.08; }
   const teclas = escena.teclado.paso(dt, teclear); $('canvas').style.marginTop = `${-16 * teclear}px`;
-  escena.accesorios(0, 0, [0, 0]);
+  escena.accesorios(dt, {});
   gato.posar({ t, faseCola: t * 1.8, sentar: golpe ? 0.3 : 1, golpe, teclear, teclas, alcance: escena.teclado.alcance, feliz: golpe ? 1 : 0, marcha, parpadeo: t % 3.7 < 0.13, girar: Math.sin(t * 0.6) * 0.3, objetivo: { x: Math.sin(r) * 0.66, z: Math.cos(r) * 0.66 } });
   escena.dibujar();
 }

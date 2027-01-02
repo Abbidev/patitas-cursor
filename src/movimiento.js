@@ -2,8 +2,8 @@
 const limitar = (v, a, b) => Math.max(a, Math.min(b, v));
 const diferencia = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
 
-// Distancia del cuerpo al puntero: donde llega la patita sin moverse del lugar. De espaldas queda mas lejos, para que la cabeza no lo tape.
-export const separacion = (rumbo, base = 0.75) => base + 0.6 * Math.max(0, -Math.cos(rumbo)) ** 2;
+// Distancia del cuerpo al puntero: un poco mas de lo que llega la patita, para que se vea donde se hace click. De espaldas queda mas lejos, para que la cabeza no lo tape.
+export const separacion = (rumbo, base = 0.75) => base + 1.15 * Math.max(0, -Math.cos(rumbo)) ** 2;
 
 export function crearMovimiento() {
   let pos = null, rumbo = -0.6, meta = -0.6, sentido = 1;

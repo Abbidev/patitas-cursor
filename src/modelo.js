@@ -1,12 +1,19 @@
-// El gato modelado en Blender (blender/gato.py). Una sola malla con esqueleto; las poses se calculan aca.
+// El gatito y el shiba, modelados en Blender (blender/gato.py). Una sola malla con esqueleto; las poses se calculan aca.
 // Misma interfaz que los otros disenos: { raiz, pintar(color), posar(pose), reposo, distancia }. Mira hacia +Z, apoya en y=0.
 import * as THREE from 'three';
-import datos from './modelo-datos.js';
+import datosGato from './modelo-datos.js';
+import datosShiba from './shiba-datos.js';
 import { IMPACTO, DURACION_GOLPE } from './tiempos.js';
 import { ALTO_TECLADO, AL_ESPACIO } from './teclado.js';
 
 const TECLADO = 0.66; // a que distancia del centro queda el teclado
 
+const SHIBA = { // pelo, lomo, fuego (el borde entre el pelo y la crema), crema, adentro de las orejas, su sombra
+  rojo: [0xe5924c, 0xc77233, 0xf0b878, 0xfff6ea, 0xf6dcc4, 0xd9a083],
+  negro: [0x4b454b, 0x35303a, 0xcb8c55, 0xfdf3e6, 0xe9c9b0, 0xb98a74],
+  sesamo: [0xb98a60, 0x6a5346, 0xe2b686, 0xfdf3e4, 0xf0d2b8, 0xc2917a],
+  crema: [0xf8e6ca, 0xedcfa3, 0xfcf0dc, 0xfffaf2, 0xf8dccb, 0xe2b39c],
+};
 const PALETAS = { // pelo, lomo (mas oscuro), raya, crema, rosa de las orejas, su sombra
   naranja: [0xf0ac70, 0xd98f58, 0xa8643a, 0xfff4e8, 0xeda39b, 0xd97f78],
   gris: [0xa6abb5, 0x7f8693, 0x555c6b, 0xfaf8f6, 0xeda39b, 0xcf7d7c],
@@ -19,7 +26,8 @@ const mezcla = THREE.MathUtils.lerp, tramo = THREE.MathUtils.smoothstep, limitar
 const leer = (s, Tipo) => new Tipo(Uint8Array.from(atob(s), (c) => c.charCodeAt(0)).buffer);
 const vec = (a) => new V3(...a);
 
-export function crearModelo() {
+export function crearModelo(especie = 'gato') {
+  const perro = especie === 'shiba', datos = perro ? datosShiba : datosGato, paletas = perro ? SHIBA : PALETAS;
   const raiz = new THREE.Group(), cuerpo = new THREE.Group();
   const sombra = new THREE.Mesh(new THREE.CircleGeometry(1, 32).rotateX(-Math.PI / 2).scale(0.36, 1, 0.62),
     new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: 0.16, depthWrite: false }));
@@ -57,9 +65,9 @@ export function crearModelo() {
   }
 
   // ---- Cara: cuelga del hueso de la cabeza
-  const cabeza = new THREE.Group(); cabeza.matrixAutoUpdate = false; cuerpo.add(cabeza);
+  const cabeza = new THREE.Group(), espalda = new THREE.Group(); cabeza.matrixAutoUpdate = espalda.matrixAutoUpdate = false; cuerpo.add(cabeza, espalda);
   const liso = (color) => new THREE.MeshBasicMaterial({ color });
-  const mat = { linea: liso(LINEA), ojo: liso(0x17100e), nariz: liso(0xe98784), bigote: liso(0xfffaf2), blanco: liso(0xffffff), boca: liso(0x9c4038), lengua: liso(0xf39a8c), gota: liso(0x7cc8ee), estrella: liso(0xffd83d) };
+  const mat = { linea: liso(LINEA), ojo: liso(0x17100e), nariz: liso(perro ? 0x17100e : 0xe98784), bigote: liso(0xfffaf2), blanco: liso(0xffffff), boca: liso(0x9c4038), lengua: liso(0xf39a8c), gota: liso(0x7cc8ee), estrella: liso(0xffd83d) };
   const malla = (padre, g, m, x = 0, y = 0, z = 0) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); padre.add(o); return o; };
   const grupo = (padre, p, n) => { const g = new THREE.Group(); g.position.copy(p); if (n) g.quaternion.setFromUnitVectors(new V3(0, 0, 1), n); padre.add(g); return g; };
   const tubo = (pts, r) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, r, 7);
@@ -75,14 +83,16 @@ export function crearModelo() {
   });
   { const g = new THREE.SphereGeometry(1, 24, 16), a = g.attributes.position; // triangulito redondeado
     for (let i = 0; i < a.count; i++) a.setX(i, a.getX(i) * (0.72 + 0.42 * a.getY(i)));
-    malla(cabeza, g.scale(0.040, 0.024, 0.022), mat.nariz, ...A.nariz); }
+    malla(cabeza, perro ? g.scale(0.072, 0.046, 0.046) : g.scale(0.040, 0.024, 0.022), mat.nariz, ...A.nariz);
+    if (perro) malla(cabeza, new THREE.SphereGeometry(0.014, 12, 8).scale(1.5, 0.7, 0.5), mat.blanco, A.nariz[0] + 0.018, A.nariz[1] + 0.022, A.nariz[2] + 0.036); }
   const [ph, nh] = A.hocico.map(vec), boca = () => grupo(cabeza, ph.clone().addScaledVector(nh, 0.004), nh);
-  const bocas = { normal: new THREE.Group(), feliz: boca(), triste: boca(), huh: boca(), enojo: boca() };
+  const bocas = { normal: new THREE.Group(), feliz: boca(), triste: boca(), huh: boca(), enojo: boca(), come: boca() };
   cabeza.add(bocas.normal);
   for (const pts of A.boca) malla(bocas.normal, tubo(pts.map(vec), 0.0075), mat.linea);
   for (const s of [-1, 1]) malla(bocas.feliz, arco(0.034, 0.0075).rotateZ(Math.PI), mat.linea, s * 0.034, 0.014, 0.004);
   malla(bocas.feliz, new THREE.SphereGeometry(0.036, 16, 12).scale(0.95, 1.05, 0.35), mat.boca, 0, -0.026, -0.002);
-  malla(bocas.feliz, new THREE.SphereGeometry(0.022, 14, 10).scale(1, 0.8, 0.4), mat.lengua, 0, -0.04, 0.009);
+  malla(bocas.feliz, perro ? new THREE.SphereGeometry(0.027, 14, 10).scale(1, 1.7, 0.45) : new THREE.SphereGeometry(0.022, 14, 10).scale(1, 0.8, 0.4), mat.lengua, 0, perro ? -0.066 : -0.04, perro ? 0.014 : 0.009);
+  malla(bocas.come, new THREE.SphereGeometry(0.042, 16, 12).scale(1.05, 1.1, 0.35), mat.boca, 0, -0.022);
   malla(bocas.triste, arco(0.034, 0.0075), mat.linea, 0, -0.022, 0.002);
   malla(bocas.huh, new THREE.SphereGeometry(0.022, 14, 10).scale(0.8, 1.2, 0.35), mat.boca, 0, -0.012);
   malla(bocas.enojo, new THREE.SphereGeometry(0.058, 18, 14).scale(1.1, 0.8, 0.35), mat.boca, 0, -0.03, -0.004);
@@ -103,7 +113,7 @@ export function crearModelo() {
   });
 
   function pintar(color) {
-    const [pelo, lomo, raya, crema, rosa, rosa2] = (PALETAS[color] ?? PALETAS.naranja).map((c) => new THREE.Color(c)), a = geo.attributes.color, c = new THREE.Color();
+    const [pelo, lomo, raya, crema, rosa, rosa2] = (paletas[color] ?? Object.values(paletas)[0]).map((c) => new THREE.Color(c)), a = geo.attributes.color, c = new THREE.Color();
     for (let i = 0; i < N; i++) {
       const k = (j) => capas[i * 6 + j] / 255;
       c.copy(pelo).lerp(lomo, k(0)).lerp(raya, k(1)).lerp(crema, k(2)).lerp(rosa, k(3)).lerp(rosa2, k(4)).multiplyScalar(k(5) * 1.25);
@@ -139,7 +149,7 @@ export function crearModelo() {
   const chequeos = [[CABEZA, vec(datos.cabeza), ry], [0, new V3(0, ALTO, -0.40), 0.25], [2, new V3(0, ALTO, -0.05), 0.25], [4, new V3(0, ALTO, 0.2), 0.235], [PIE, new V3(PIES[0].x, 0.06, 0.28), 0.1], [PIE + 2, new V3(PIES[2].x, 0.06, -0.33), 0.1]];
 
   function posar({ t = 0, fase = 0, faseCola = 0, andar = 0, sentar = 0, dormir = 0, golpe = null, arrastrar = 0, bola: enBola = 0, anguloBola = 0,
-    mareo = 0, giro = 0, objetivo = { x: 0, z: 1 }, parpadeo = false, girar: mirarLados = 0, feliz = 0, gesto = null, pesoGesto = 1, marcha = null, mirar = 0, teclear = 0, teclas = [0, 0], alcance = [0, 0], alza: levanta = 1 }) {
+    mareo = 0, giro = 0, objetivo = { x: 0, z: 1 }, parpadeo = false, girar: mirarLados = 0, feliz = 0, gesto = null, pesoGesto = 1, marcha = null, mirar = 0, teclear = 0, teclas = [0, 0], alcance = [0, 0], manos = null, alza: levanta = 1 }) {
     const quieto = Math.max(sentar, dormir), sentado = sentar * (1 - dormir), r = tramo(enBola, 0, 1);
     const tg = golpe ? golpe.t : 9, doble = golpe?.tipo === 'medio';
     const peso = tramo(tg, 0, 0.05) * (1 - tramo(tg, 0.24, DURACION_GOLPE)), baja = tramo(tg, 0.05, IMPACTO);
@@ -148,7 +158,7 @@ export function crearModelo() {
     const ax = marcha ? marcha.apoyo.x * (1 - quieto) : 0, az = marcha ? marcha.apoyo.z * (1 - quieto) : 0;
     const bajo = marcha ? marcha.pies.reduce((s, p) => s + p.y, 0) * 0.12 * (1 - marcha.corre) : 0;
 
-    const d = Math.hypot(objetivo.x, objetivo.z) || 1, avance = limitar(d - 0.42, 0, 1) * arrastrar / d; // solo al arrastrar avanza
+    const d = Math.hypot(objetivo.x, objetivo.z) || 1, avance = Math.max(limitar(d - 0.42, 0, 1) * arrastrar, limitar(d - 0.66, 0, 0.8) * peso) / d; // espera un poco lejos del mouse y se estira para tocarlo
     raiz.position.set(objetivo.x * avance, 0, objetivo.z * avance);
     raiz.rotation.z = Math.sin(t * 5) * 0.12 * mareo; raiz.rotation.x = Math.cos(t * 5) * 0.07 * mareo;
     sombra.scale.set(1, 1, 1 - 0.25 * r); atras.value = 0.07 * r;
@@ -167,6 +177,7 @@ export function crearModelo() {
       (mirarLados * (1 - dormir) + limitar(giro * 0.45 + mirar * (1 - quieto), -0.7, 0.7)) * (1 - r), (0.16 * dormir + Math.sin(t * 5 + 1) * 0.24 * mareo) * (1 - r), M[CABEZA], 'YXZ');
     M[CABEZA].premultiply(m1.makeTranslation(Math.sin(t * 5) * 0.05 * mareo, -0.10 * dormir + Math.sin(fase * 2) * 0.012 * trota - 0.17 * r, 0.03 * dormir - 0.13 * r)).premultiply(lomo(0.2, m1));
     cabeza.matrix.copy(M[CABEZA]); cabeza.matrixWorldNeedsUpdate = true;
+    espalda.matrix.copy(M[2]); espalda.matrixWorldNeedsUpdate = true; espalda.visible = r < 0.4;
     const caida = [0, 1].map((i) => pesoGesto * ({ triste: 0.6, enojo: 0.85, huh: i ? 0.7 : 0 }[gesto] ?? 0) + 0.12 * arrastrar + 0.1 * dormir + 0.35 * mareo);
     caida.forEach((k, i) => { girar(OREJAS[i], -0.35 * k - 0.5 * r, 0, (i ? 1 : -1) * k * 0.8, M[OREJA + i]).premultiply(m1.makeTranslation((i ? -1 : 1) * 0.05 * k, -0.08 * k, 0)).premultiply(M[CABEZA]); });
 
@@ -188,7 +199,7 @@ export function crearModelo() {
         if (del) v1.set(s * mezcla(0.12, 0.17, dormir), F.y, mezcla(0.17, 0.42, dormir)); else v1.set(s * mezcla(0.25, 0.24, dormir), F.y, mezcla(-0.17, -0.14, dormir));
         q.lerp(v1, quieto); q.y += arriba;
       }
-      if (del && teclear) q.lerp(v1.set(s * (0.17 - 0.09 * alcance[i]), F.y + ALTO_TECLADO + 0.13 * (1 - teclas[i]), TECLADO - 0.10 + AL_ESPACIO * alcance[i]), teclear);
+      if (del && teclear) q.lerp(manos ? v1.set(...manos[i]) : v1.set(s * (0.17 - 0.09 * alcance[i]), F.y + ALTO_TECLADO + 0.13 * (1 - teclas[i]), TECLADO - 0.10 + AL_ESPACIO * alcance[i]), teclear);
       const w = del ? Math.max(pg, arrastrar) : 0;
       if (w > 0.001) {
         const abre = s * (doble ? mezcla(0.30, 0.13, baja) : arrastrar > 0.1 && !pg ? 0.13 : 0.5 * (1 - baja));
@@ -196,7 +207,7 @@ export function crearModelo() {
         destino.set(objetivo.x * lejos * k + lx * abre, alto, objetivo.z * lejos * k + lz * abre); q.lerp(cuerpo.worldToLocal(destino), w);
       }
       if (r) q.lerp(del ? polar(2.45, 0.60, s * 0.11, v1) : polar(2.75, 0.62, s * 0.2, v1), r);
-      const largo0 = S.distanceTo(F), max = largo0 * (1.45 + 0.75 * pg + 0.3 * arrastrar * (del ? 1 : 0) + 0.6 * r + (0.8 + 0.7 * alcance[i]) * teclear * (del ? 1 : 0));
+      const largo0 = S.distanceTo(F), max = largo0 * (1.45 + 0.75 * pg + 0.3 * arrastrar * (del ? 1 : 0) + 0.6 * r + (0.8 + (manos ? 1.2 : 0.7 * alcance[i])) * teclear * (del ? 1 : 0));
       eje.copy(q).sub(h); let largo = eje.length();
       if (largo > max) { eje.multiplyScalar(max / largo); q.copy(h).add(eje); largo = max; }
       // El hueso va del hombro al tobillo: gira y se estira, afinandose apenas
@@ -212,10 +223,11 @@ export function crearModelo() {
     // Cola: parte de su curva quieta y se le suma el vaiven; sentado y dormido rodea el cuerpo
     punto.copy(datos.cola[0] && v1.set(...datos.cola[0])).applyMatrix4(lomo(-0.45, m1)); lado.set(1, 0, 0);
     for (let i = 0; i < SEG; i++) {
-      const u = (i + 0.5) / SEG, R = reposoCola[i], onda = Math.sin(faseCola - u * 3.6) * mezcla(0.40, 0.26, andar) * u;
+      const u = (i + 0.5) / SEG, R = reposoCola[i], onda = perro ? Math.sin(faseCola * (feliz > 0.5 ? 6 : 2.4) - u * 0.5) * mezcla(0.34, 0.20, dormir ? 1 : andar) * Math.min(1, u * 5) * (1 - dormir) : Math.sin(faseCola - u * 3.6) * mezcla(0.40, 0.26, andar) * u;
       let a = Math.atan2(R.d.y, -R.d.z) - 0.25 * trota * (1 - u) - 0.35 * galopa, v = R.d.x * 0.9 + onda * (1 - 0.85 * dormir) * (1 - 0.5 * sentado) - gir * 0.5 * u;
       const piso = -0.55 * (1 - tramo(u, 0, 0.35)) + 0.6 * tramo(u, 0.65, 1) * sentado;
-      a = mezcla(a, piso, quieto); v = mezcla(v, onda * 0.3 + 0.5 * tramo(u, 0, 0.2) + 2.7 * u, quieto);
+      if (perro) a += (0.25 * trota * (1 - u) + 0.35 * galopa) * 0.6 - incl; // enroscada siempre: acompaña al lomo
+      else { a = mezcla(a, piso, quieto); v = mezcla(v, onda * 0.3 + 0.5 * tramo(u, 0, 0.2) + 2.7 * u, quieto); }
       a = mezcla(a, -1.3 - 2.1 * u, r); v = mezcla(v, 0.35 * (1 - u), r);
       v2.set(Math.sin(v) * Math.cos(a), Math.sin(a), -Math.cos(v) * Math.cos(a));
       lado.addScaledVector(v2, -lado.dot(v2)).normalize(); v3.crossVectors(v2, lado);
@@ -236,14 +248,14 @@ export function crearModelo() {
     for (const o of ojos) { o.visible = !dormido && !mareado; o.scale.setScalar(1 + 0.12 * Math.max(arrastrar, peso)); }
     for (const o of cerrados) o.visible = dormido;
     for (const e of espirales) { e.visible = mareado; e.espiral.rotation.z = -t * 7; }
-    const cara = mareado ? 'triste' : dormido && !parpadeo ? 'normal' : gesto && pesoGesto > 0.5 ? gesto : contento ? 'feliz' : 'normal';
+    const cara = mareado ? 'triste' : dormido && !parpadeo ? 'normal' : gesto && pesoGesto > 0.5 ? gesto : contento || (perro && trota + galopa > 0.5) ? 'feliz' : 'normal';
     for (const k in bocas) bocas[k].visible = k === cara;
     for (const o of cejas) o.visible = cara === 'enojo';
     gota.visible = orbita.visible = mareado;
     estrellas.forEach((e, i) => { const a = t * 4 + i * Math.PI * 2 / 3; e.position.set(Math.cos(a) * 0.55, 0, Math.sin(a) * 0.4); e.rotation.y = -raiz.rotation.y; });
   }
 
-  pintar('naranja');
-  return { raiz, pintar, posar, distancia: 0.66, teclado: TECLADO,
-    sosten: { grupo: cabeza, centro: datos.cabeza, radios: datos.radios, lentes: { en: [A.ojos[0][0][1], A.ojos[0][0][2] + 0.05], escala: 1 }, almohada: 0.40 }, reposo: { x: PIES[0].x, xt: PIES[2].x, del: PIES[0].z, tra: PIES[2].z, escala: 0.7 } };
+  pintar();
+  return { raiz, pintar, posar, distancia: perro ? 1.10 : 1.0, teclado: TECLADO,
+    sosten: { grupo: cabeza, centro: datos.cabeza, radios: datos.radios, lentes: { en: [A.ojos[0][0][1], A.ojos[0][0][2] + 0.05], escala: 1 }, almohada: 0.40, hocico: A.hocico[0], espalda: { grupo: espalda, en: [0, ALTO + 0.225, -0.20], escala: 0.80 } }, reposo: { x: PIES[0].x, xt: PIES[2].x, del: PIES[0].z, tra: PIES[2].z, escala: 0.7 } };
 }

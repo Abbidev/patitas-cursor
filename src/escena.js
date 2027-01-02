@@ -23,14 +23,14 @@ export function crearEscena(canvas, { inclinacion = INCLINACION, medio = [MITAD,
     get gato() { return gato; },
     camara, teclado,
     borde(px) { grosor = px; }, // 0: sin borde blanco
-    elegir(diseno) { // 'H': el de Blender, 'D': low-poly
+    elegir(diseno) { // 'H': gatito, 'S': shiba, 'D': low-poly
       if (gato) escena.remove(gato.raiz);
-      gato = hechos[diseno] ??= diseno === 'D' ? crearDiseno('D') : crearModelo();
+      gato = hechos[diseno] ??= diseno === 'D' ? crearDiseno('D') : crearModelo(diseno === 'S' ? 'shiba' : 'gato');
       escena.add(gato.raiz); gato.raiz.add(teclado.grupo); teclado.grupo.position.set(0, 0, gato.teclado);
       vestuario.poner(gato, puestos);
     },
     vestir(cosmeticos = {}) { puestos = { ...cosmeticos }; vestuario.poner(gato, puestos); },
-    accesorios(amasar, dormir, aplasta) { vestuario.paso(puestos, amasar, dormir, aplasta); },
+    accesorios(dt, estado) { return vestuario.paso(dt, puestos, estado); }, // estado: { amasar, dormir, comer, aplasta }
     agregar(objeto) { escena.add(objeto); },
     medir(ancho, alto = ancho) {
       const nueva = [ancho, alto, devicePixelRatio].join(); if (nueva === medida) return; // cambiar el tamano borra el dibujo

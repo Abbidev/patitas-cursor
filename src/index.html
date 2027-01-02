@@ -9,6 +9,12 @@
          -webkit-text-stroke: 3px #3a2a35; paint-order: stroke fill; opacity: 0; transition: opacity .4s; }
   #zzz.si { opacity: 1; animation: flotar 2.4s ease-in-out infinite; }
   @keyframes flotar { 50% { transform: translate(5px, -7px); } }
+  .pan { position: absolute; left: 67%; top: 40%; display: flex; align-items: center; gap: .12em; font: 800 1em "Segoe UI Variable Display", system-ui; animation: pan 2.1s cubic-bezier(.2, .8, .3, 1) both; }
+  .pan.izq { left: auto; right: 67%; }
+  .pan span { color: #ffdf80; -webkit-text-stroke: .22em #5a2f1c; paint-order: stroke fill; filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff); }
+  .pan svg { width: 1.9em; height: 1.31em; overflow: visible; animation: crece .5s cubic-bezier(.3, 1.9, .5, 1) both; }
+  @keyframes pan { 0% { transform: translateY(.5em) scale(.5); opacity: 0; } 14% { opacity: 1; transform: none; } 70% { opacity: 1; } 100% { transform: translateY(-1.5em); opacity: 0; } }
+  @keyframes crece { 0% { transform: scale(.3) rotate(-18deg); } 100% { transform: none; } }
   .rayitas { position: absolute; left: 0; top: 0; width: 0; height: 0; }
   .rayitas svg { position: absolute; left: -20px; top: -20px; width: 40px; height: 40px; overflow: visible; animation: rayitas .26s ease-out both; }
   .rayitas path { fill: none; stroke-linecap: round; }

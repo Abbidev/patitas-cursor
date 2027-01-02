@@ -8,15 +8,16 @@ const juego = require('./juego');
 
 const ATAJO = 'Control+Alt+G';
 const COLORES = { naranja: 'Naranja', gris: 'Gris', negro: 'Negro', atigrado: 'Atigrado', blanco: 'Blanco' };
-const DISENOS = { H: 'Gatito', D: 'Low-poly' };
+const COLORES_PERRO = { rojo: ['Rojo', '#e5924c'], negro: ['Negro fuego', '#4b454b'], sesamo: ['Sésamo', '#b98a60'], crema: ['Crema', '#f8e6ca'] };
+const DISENOS = { H: 'Gatito', S: 'Shiba', D: 'Low-poly' };
 const PUNTEROS = { redondo: 'Redondo', flecha: 'Flecha', no: 'Ninguno' };
 const COLORES_PUNTERO = { rosa: ['Rosa', '#ff5c8a'], rojo: ['Rojo', '#e5383b'], naranja: ['Naranja', '#f5852a'], amarillo: ['Amarillo', '#f2b705'], verde: ['Verde', '#3fa563'], celeste: ['Celeste', '#3fa7e0'], violeta: ['Violeta', '#8a5bd6'], negro: ['Negro', '#1d1a1c'] };
 const TECLADOS = { rosa: 'Rosa', rojo: 'Rojo', amarillo: 'Amarillo', verde: 'Verde', celeste: 'Celeste', gris: 'Gris claro', negro: 'Negro', rgb: 'RGB, cambia de colores' };
 const TEMAS = { sistema: 'Sistema', claro: 'Claro', oscuro: 'Oscuro' };
 const RANGOS = { tamano: [18, 60, 34, 1], tamanoPuntero: [0.4, 2, 1, 0.05], volumen: [0, 1, 0.5, 0.05] }; // minimo, maximo, normal y paso
-const CATALOGO = { cabeza: ['chef', 'dormir', 'corona'], mono: ['mono'], cara: ['anteojos'] }; // uno por lugar
+const CATALOGO = { cabeza: ['chef', 'dormir', 'corona', 'tiburon'], cara: ['anteojos', 'lentes3d'], mono: ['mono'], espalda: ['mochila', 'alitas'] }; // uno por lugar
 
-let config = { version: 2, diseno: 'H', color: 'naranja', tamano: 34, puntero: 'redondo', colorPuntero: 'rosa', tamanoPuntero: 0.75, cosmeticos: {}, borde: true, escribir: true, teclado: 'rosa', volumen: 0.5, sonidoClick: true, sonidoScroll: true, sonidoTeclas: true, sonidoOtros: true, textos: true, esconder: true, tema: 'sistema' };
+let config = { version: 2, diseno: 'H', color: 'naranja', colorPerro: 'rojo', tamano: 34, puntero: 'redondo', colorPuntero: 'rosa', tamanoPuntero: 0.75, cosmeticos: {}, borde: true, escribir: true, teclado: 'rosa', volumen: 0.5, sonidoClick: true, sonidoScroll: true, sonidoTeclas: true, sonidoOtros: true, textos: true, esconder: true, tema: 'sistema' };
 let ventanas = [], oculta, listas = new Set(), pausado = false, enJuego = false, punteroReal = false, escuchar = () => true, tray, guardian, panel, vestidor, capturado = false, menuCorto;
 const quieto = () => pausado || enJuego; // no se dibuja ni se lee el mouse
 const rutaConfig = () => path.join(app.getPath('userData'), 'config.json');
@@ -34,7 +35,7 @@ function iniciar() {
     if (guardada.sonido && guardada.volumen === undefined) config.volumen = { no: 0, medio: 0.7 }[guardada.sonido] ?? 0.5; // antes eran tres niveles
     delete config.sonido; delete config.punto; if (!PUNTEROS[config.puntero]) config.puntero = 'redondo'; if (!COLORES_PUNTERO[config.colorPuntero]) config.colorPuntero = 'rosa';
     for (const k in RANGOS) if (!enRango(k, config[k])) config[k] = RANGOS[k][2];
-    config.cosmeticos = limpiar(config.cosmeticos); if (!TEMAS[config.tema]) config.tema = 'sistema'; if (!TECLADOS[config.teclado]) config.teclado = 'rosa';
+    config.cosmeticos = limpiar(config.cosmeticos); if (!TEMAS[config.tema]) config.tema = 'sistema'; if (!TECLADOS[config.teclado]) config.teclado = 'rosa'; if (!COLORES_PERRO[config.colorPerro]) config.colorPerro = 'rojo';
     config.version = 2;
   } catch {}
   ponerTema();
@@ -111,7 +112,8 @@ function crearVentanas() {
 }
 
 const tinte = () => COLORES_PUNTERO[config.colorPuntero][1];
-const enviar = (v) => { if (!v.isDestroyed()) v.webContents.send('config', { ...config, tinte: tinte(), pausado: quieto(), punteroReal, capturado, pantalla: v.pantalla }); };
+const deMascota = () => ({ ...config, color: config.diseno === 'S' ? config.colorPerro : config.color }); // cada especie recuerda su color
+const enviar = (v) => { if (!v.isDestroyed()) v.webContents.send('config', { ...deMascota(), tinte: tinte(), pausado: quieto(), punteroReal, capturado, pantalla: v.pantalla }); };
 
 // Solo se reemplaza el cursor si el gato ya se esta dibujando.
 function actualizarCursor() {
@@ -160,11 +162,11 @@ function menu() {
 }
 
 const lista = (mapa, conv = (x) => x) => Object.entries(mapa).map(([k, nombre]) => [conv(k), nombre]);
-const OPCIONES = { diseno: lista(DISENOS), color: lista(COLORES), puntero: lista(PUNTEROS), colorPuntero: Object.entries(COLORES_PUNTERO).map(([k, v]) => [k, ...v]), tema: lista(TEMAS), teclado: lista(TECLADOS) };
+const OPCIONES = { diseno: lista(DISENOS), color: lista(COLORES), colorPerro: Object.entries(COLORES_PERRO).map(([k, v]) => [k, ...v]), puntero: lista(PUNTEROS), colorPuntero: Object.entries(COLORES_PUNTERO).map(([k, v]) => [k, ...v]), tema: lista(TEMAS), teclado: lista(TECLADOS) };
 const LLAVES = ['borde', 'textos', 'escribir', 'sonidoClick', 'sonidoScroll', 'sonidoTeclas', 'sonidoOtros', 'esconder'];
 const enviarPanel = () => panel.webContents.send('panel', { ...config, pausado }, OPCIONES, RANGOS);
 const enRango = (k, v) => typeof v === 'number' && v >= RANGOS[k][0] && v <= RANGOS[k][1];
-const limpiar = (c) => Object.fromEntries(Object.keys(CATALOGO).filter((k) => CATALOGO[k].includes(c?.[k])).map((k) => [k, c[k]]));
+const limpiar = (c) => Object.fromEntries(Object.entries(c ?? {}).filter(([k, v]) => Object.hasOwn(CATALOGO, k) && CATALOGO[k].includes(v))); // respeta el orden: la animacion la da lo ultimo que se puso
 
 const ANCHO_PANEL = 400, ALTO_PANEL = 796;
 function crearPanel() {
@@ -190,7 +192,7 @@ async function abrirPanel() {
 const alternarPanel = () => { if (panel?.isVisible()) panel.hide(); else if (Date.now() - (panel?.cerradoEn ?? 0) > 300) abrirPanel(); };
 
 // ---- Vestidor: mientras la mascota esta adentro, las otras ventanas dibujan solo el puntero
-const enviarVestidor = () => vestidor.webContents.send('vestidor', config, CATALOGO);
+const enviarVestidor = () => vestidor.webContents.send('vestidor', deMascota(), CATALOGO);
 const ANCHO_VESTIDOR = 595, ALTO_VESTIDOR = 375;
 async function crearVestidor() {
   vestidor = new BrowserWindow({
