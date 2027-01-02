@@ -53,8 +53,8 @@ const ESPECIES = {
   esqueleto: { datos: datosEsqueleto, paletas: ESQUELETO, hueso: true, colorNariz: 0x2a2130, parpado: 0xfff6e4 },
   // Duerme panza arriba, con las patas abiertas
   pibble: { datos: datosPibble, paletas: PIBBLE, perro: true, panza: true, brillo: true, nariz: [0.088, 0.046, 0.056], colorNariz: 0x3a3036, tronco: [0.285, 0.30, 0.262], almohada: -0.62, distancia: 1.10, espalda: [0.27, -0.20, 0.84], lentes: { sale: 0.075, escala: 1.08 } },
-  cobayo: { datos: datosCobayo, paletas: COBAYO, cobayo: true, talla: 1, brillo: true, colorNariz: 0xd4918c, cuello: [0, 0.52, 0.14], teclado: 0.74, baja: [-0.03, -0.045], incl: [0.10, 0.46], mira: 0.16, arco: 1.7, tronco: [0.36, 0.372, 0.345], sombra: [0.42, 0.80],
-    sentado: [0.085, 0.36, 0.20, -0.36], acostado: [0.10, 0.42, 0.21, -0.34], almohada: 0.52, espalda: [0.345, -0.16, 0.90], distancia: 1.0, probador: 1.22, paso: 0.5, ojo: [0.62, 0.08], lentes: { sale: 0.095, escala: 0.76 }, cabeza: { centro: [0, 0.645, 0.31], radios: [0.30, 0.27, 0.31] } },
+  cobayo: { datos: datosCobayo, paletas: COBAYO, cobayo: true, talla: 1.1, brillo: true, colorNariz: 0xd4918c, cuello: [0, 0.535, 0.13], teclado: 0.74, baja: [-0.03, -0.045], incl: [0.10, 0.46], mira: 0.16, arco: 1.7, tronco: [0.42, 0.40, 0.38], sombra: [0.47, 0.80],
+    sentado: [0.085, 0.36, 0.22, -0.30], acostado: [0.10, 0.42, 0.23, -0.28], almohada: 0.52, espalda: [0.375, -0.16, 0.95], distancia: 1.0, probador: 1.22, paso: 0.5, ojo: [0.62, 0.08], lentes: { sale: 0.095, escala: 0.83 }, cabeza: { centro: [0, 0.675, 0.316], radios: [0.33, 0.297, 0.341] } },
 };
 const NEGRO = 0x120d0c, V3 = THREE.Vector3, M4 = THREE.Matrix4;
 const mezcla = THREE.MathUtils.lerp, tramo = THREE.MathUtils.smoothstep, limitar = THREE.MathUtils.clamp;

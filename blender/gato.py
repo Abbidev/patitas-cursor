@@ -7,9 +7,6 @@ from mathutils.bvhtree import BVHTree
 AQUI = os.path.dirname(os.path.abspath(__file__))
 args = sys.argv[sys.argv.index('--') + 1:]
 VAR, BORRADOR = args[0], 'borrador' in args
-# El cobayo. Cuerpo de barril sin cuello ni cola; cabeza en cuña, con la frente y la nariz en una sola linea, y cachetes que se funden con los hombros
-# k: tamaño de la cabeza. cadera: adelante, alto y radios. mechones: cuantos pelitos sueltos en el contorno
-COB = dict(cab=(0, .46, .60), rc=(.33, .40, .30), k=1, mechones=1, cadera=((0, -.43, .390), (.400, .41, .375)), cuerpo=[(-.44, .40, .355), (-.10, .410, .355), (.14, .42, .335)], xp=.165, pata=.070, fdel=.30, ftra=-.42, hombro=.36, muslo=(.20, .19, .16), cola=.05, lcola=.3, ojo=.056, oreja=1.0)
 P = {
   # A: cabezon, como la referencia
   'A': dict(cab=(0, .40, .90), rc=(.515, .46, .46), cuerpo=[(-.36, .43, .255), (-.05, .42, .25), (.20, .43, .235)], xp=.145, pata=.105, fdel=.24, ftra=-.38, hombro=.36, muslo=(.19, .23, .23), cola=.072, lcola=1.0, ojo=.096, oreja=1.0),
@@ -21,12 +18,11 @@ P = {
   'E': dict(cab=(0, .40, .90), rc=(.515, .46, .46), cuerpo=[(-.36, .43, .255), (-.05, .42, .25), (.20, .43, .235)], xp=.145, pata=.105, fdel=.24, ftra=-.38, hombro=.36, muslo=(.19, .23, .23), cola=.072, lcola=1.0, ojo=.118, oreja=1.0),
   # P: el pibble, un cachorro de pitbull. Cabeza redonda, hocico ancho, orejitas caidas, panza gordita y patas cortas
   'P': dict(cab=(0, .40, .87), rc=(.505, .455, .445), cuerpo=[(-.36, .42, .285), (-.08, .405, .300), (.20, .43, .262)], xp=.165, pata=.112, fdel=.24, ftra=-.38, hombro=.35, muslo=(.20, .22, .21), cola=.058, lcola=.31, ojo=.084, oreja=1.0),
-  # C: el cobayo de la foto. C2: el mismo, mas esponjoso y redondo. C3: cria, con la cabeza y los ojos mas grandes
-  'C': COB,
-  'C2': dict(COB, mechones=3, k=1.10, cab=(0, .481, .625), rc=(.363, .44, .33), cadera=((0, -.34, .425), (.465, .42, .420)), cuerpo=[(-.36, .435, .400), (-.08, .445, .405), (.14, .45, .380)], ftra=-.36, xp=.175),
-  'C3': dict(COB, k=1.24, cab=(0, .51, .66), rc=(.409, .496, .372), cadera=((0, -.30, .385), (.372, .35, .365)), cuerpo=[(-.30, .39, .345), (-.06, .41, .350), (.14, .44, .345)], ftra=-.31, fdel=.28, xp=.150, ojo=.084),
+  # C: el cobayo. Cuerpo de barril, gordito, sin cuello ni cola; cabeza en cuña, con la frente y la nariz en una sola linea, y cachetes que se funden con los hombros
+  # k: tamaño de la cabeza. cadera: centro y radios
+  'C': dict(cab=(0, .481, .625), rc=(.363, .44, .33), k=1.10, cadera=((0, -.34, .425), (.450, .42, .415)), cuerpo=[(-.36, .435, .400), (-.08, .445, .400), (.14, .45, .380)], xp=.175, pata=.070, fdel=.30, ftra=-.36, hombro=.36, muslo=(.20, .19, .16), cola=.05, lcola=.3, ojo=.060, oreja=1.0),
 }[VAR]
-PERRO, HUESOS, PIBBLE, COBAYO = (VAR[0] == v for v in 'SEPC')
+PERRO, HUESOS, PIBBLE, COBAYO = (VAR == v for v in 'SEPC')
 C, RC = np.array(P['cab']), np.array(P['rc'])
 
 # ---------- Forma
@@ -198,12 +194,11 @@ def mechones():  # mechones anchos, peinados contra el cuerpo: apenas asoman la 
     def pone(c, u, peina, l, r, alza=.30):
         u = np.array(u, float); u /= np.linalg.norm(u); q = np.array(c, float) + np.linspace(0, .9, 181)[:, None] * u; a = q[np.argmax(base(q) > 0)]
         v = np.array(peina, float); v -= u * (v @ u); v = v / np.linalg.norm(v) + u * alza; v /= np.linalg.norm(v); out.append((a - u * r * .80, a - u * r * .35 + v * l, r))
-    if P['mechones'] > 1:
-        for s in (1, -1):
-            for a, b in ((-.62, -.30), (-.25, -.42), (.12, -.50)): pone(cab, (s, b, a), (0, -.8, -.75), .135, .062)                          # cachetes
-            for a, b in ((-.55, -.35), (-.15, -.55), (.25, -.45)): pone(anca, (s, b, a), (0, -.6, -.9), .140, .070)                         # anca
-            pone((0, .0, .42), (s, 0, -.15), (0, -.7, -.9), .130, .062); pone((0, -.05, .42), (s * .75, 0, .6), (s * .2, -1, -.1), .130, .062)
-            pone(anca, (s * .38, -1, -.1), (0, -.1, -1), .130, .066)
+    for s in (1, -1):
+        for a, b in ((-.62, -.30), (-.25, -.42), (.12, -.50)): pone(cab, (s, b, a), (0, -.8, -.75), .135, .062)                          # cachetes
+        for a, b in ((-.55, -.35), (-.15, -.55), (.25, -.45)): pone(anca, (s, b, a), (0, -.6, -.9), .140, .070)                         # anca
+        pone((0, .0, .42), (s, 0, -.15), (0, -.7, -.9), .130, .062); pone((0, -.05, .42), (s * .75, 0, .6), (s * .2, -1, -.1), .130, .062)
+        pone(anca, (s * .38, -1, -.1), (0, -.1, -1), .130, .066)
     return out
 def f_mechones(p):
     global MECHONES
@@ -219,7 +214,7 @@ def campo(p):
     d = unir(f_cabeza(p), f_cuerpo(p), .10)
     for s in (1, -1): d = unir(d, f_oreja(p, s), .055)
     d = unir(d, f_cola(p), .07)
-    if COBAYO and P['mechones'] > 1: d = unir(d, f_mechones(p), .045)
+    if COBAYO: d = unir(d, f_mechones(p), .045)
     return -unir(-d, p[..., 2] - 0, .05)   # planta de los pies casi plana
 
 def malla():
@@ -324,9 +319,9 @@ def pintar_cobayo(p, nor, h, dh, db, dc, do, cab, r1, r2, k):
     franja = np.interp(z, [.30, .38, .46, .54, .62, .71, .80, .87], [.150, .138, .128, .122, .108, .086, .060, .030]) + .13 * tr(f, .66, .80)
     franja = np.where((z > .78) & (f < .40), np.maximum(-.05, .050 * (1 - tr(f, .24, .29))), franja)           # en la coronilla el marron cruza, y atras vuelve a aparecer el blanco
     piso = np.where(x < 0, .335, .05) + .10 * tr(f, .45, .70)                                                  # de un lado termina en el cachete; del otro sigue por el hombro hasta la pata
-    fin = np.where(x < 0, .06, -.06) - .06 * tr(z, .6, .8) + .10 * tr(-z, -.35, -.1)
+    fin = np.where(x < 0, .07, .01) - .06 * tr(z, .6, .8) + .10 * tr(-z, -.35, -.1)
     cara = tr(ax + rr - franja, -.008, .016) * tr(z + rr - piso, -.010, .018) * tr(f + rr - fin, -.010, .018)
-    anca = tr(-F / abs(P['cadera'][0][1]) * .43 + .28 * (Z - .4) + rr + .05 * np.sin(X * 7 + .6), .345, .370) * tr(Z + .25 * np.maximum(-F - .5, 0) + rr, .245, .265)   # la mancha de atras
+    anca = tr(-F / abs(P['cadera'][0][1]) * .43 + .28 * (Z - .4) + rr + .05 * np.sin(X * 7 + .6), .405, .430) * tr(Z + .25 * np.maximum(-F - .5, 0) + rr, .245, .265)   # la mancha de atras
     capas[:, 0] = np.maximum(cara, anca); capas[:, 1] = capas[:, 0] * np.clip(.34 * tr(x, -.1, .15) + .40 * tr(z, .55, .88) + .8 * r1 + .5 * r2 + .7 * pelo + .45 * fino - .05, 0, 1)
     claro = np.maximum(*[1 - tr(largo(np.stack([(f - .60) / .115, (z - .70) / .105, (x - s * .155) / .16], -1)), .55, 1.05) for s in (1, -1)]) * .55                 # anillo claro alrededor del ojo
     claro = np.maximum(claro, cara * tr(-x, .05, .2) * (1 - tr(z, .50, .66)) * .42)                            # el cachete de la mancha corta es mas claro
@@ -428,7 +423,7 @@ FACCIONES = {  # ojos: x, alto. nariz: alto, medidas. boca: por lado, puntos x, 
     'C': dict(ojos=(.47, .35), bulto=.62, fuera=.18, nariz=(-.13, (.001, .001, .001)), color=0xCB8C88, hocico=-.60, boca=[[(-.17, -.565), (-.09, -.60), (0, -.585), (.09, -.60), (.18, -.57)]]),
 }
 def detalles_shiba(en_cara):
-    FA = FACCIONES[VAR[0]]; r = P['ojo']; t3 = lambda q: [round(float(q[0]), 4), round(float(q[2]), 4), round(float(-q[1]), 4)]; anclas = dict(ojos=[], ojo=r, bigotes=[], boca=[]); negro = material('ojo', hexa(0x17100E))
+    FA = FACCIONES[VAR]; r = P['ojo']; t3 = lambda q: [round(float(q[0]), 4), round(float(q[2]), 4), round(float(-q[1]), 4)]; anclas = dict(ojos=[], ojo=r, bigotes=[], boca=[]); negro = material('ojo', hexa(0x17100E))
     def bola(l, d, m=negro):
         bpy.ops.mesh.primitive_uv_sphere_add(segments=32, ring_count=20, radius=1); objeto('bola', m).matrix_world = Matrix.Translation(l) @ d
     for s in (1, -1):
@@ -458,7 +453,7 @@ def detalles(gato):
     arbol = BVHTree.FromObject(gato, bpy.context.evaluated_depsgraph_get()); B = lambda q: Vector((q[0], -q[1], q[2]))
     def en_cara(hx, hz):
         a = B(C + RC * [hx, 2.2, hz]); lugar, nor, *_ = arbol.ray_cast(a, Vector((0, 1, 0))); return lugar, nor
-    if VAR[0] in FACCIONES:
+    if VAR in FACCIONES:
         a = detalles_shiba(en_cara)
         if COBAYO: a['bigotes'] = bigotes(arbol, B, 1, ((.72, -.20, .42, .17), (.70, -.29, .20, .23), (.69, -.38, .0, .26), (.68, -.47, -.22, .24), (.66, -.57, -.45, .18)))
         return a
@@ -544,7 +539,7 @@ def exportar(o, p, nor, capas, anclas):
         orejas=[paso(C + RC * ([s * .84, .02, .55] if PIBBLE else [s * .62, -.51, .65]) if PIBBLE or COBAYO else oreja(s)[1]) for s in (1, -1)], cola=[paso(q) for q in COLA], anclas=anclas,
         pos=b64(np.round(a(p) / 2 * 32767).astype('<i2')), nor=b64(np.round(a(nor) * 127).astype('i1')), capas=b64(np.round(np.clip(capas, 0, 1) * 255).astype('u1')),
         huesos=b64(idx.astype('u1')), pesos=b64(pw.astype('u1')), caras=b64(tri.astype('<u4')))
-    with open(os.path.join(AQUI, '..', 'src', 'shiba-datos.js' if PERRO else 'esqueleto-datos.js' if HUESOS else 'pibble-datos.js' if PIBBLE else ('cobayo-datos.js' if VAR == 'C' else f'{VAR}-datos.js') if COBAYO else 'modelo-datos.js'), 'w', encoding='utf8') as h:
+    with open(os.path.join(AQUI, '..', 'src', 'shiba-datos.js' if PERRO else 'esqueleto-datos.js' if HUESOS else 'pibble-datos.js' if PIBBLE else 'cobayo-datos.js' if COBAYO else 'modelo-datos.js'), 'w', encoding='utf8') as h:
         h.write('// Generado por blender/gato.py. No editar a mano.\nexport default ' + json.dumps(datos) + ';\n')
 
 def contorno(gato, g=.016):
