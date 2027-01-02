@@ -50,7 +50,7 @@ function nube(y, z, fuerza, cuantas) {
 }
 
 // ---- Estado
-let cfg = null, seccion = 'todo', puesto = {}, adentro = false, saliendo = false, entra = 0, encima = 0, puntero = null, contento = -9, muestra = 0, hace = 0, abierto = null;
+let cfg = null, seccion = 'todo', puesto = {}, adentro = false, saliendo = false, brinco = -9, entra = 0, encima = 0, puntero = null, contento = -9, muestra = 0, hace = 0, abierto = null;
 let actua = null, vuelta = 0, espaldas = 0, // vuelta: segundos que queda de espaldas
    giro = 0, metaGiro = 0, arrastre = null, // cuanto la giro quien la viste
    cierre = 0, metaCierre = 0, alLlegar = null, altura = 1; // cortina: 0 abierta, 1 cerrada
@@ -150,7 +150,7 @@ async function vestir(nueva, mostrar) { // mostrar: al abrir hace un ratito su a
 addEventListener('pointermove', (e) => { puntero = { x: e.clientX, y: e.clientY }; });
 document.documentElement.addEventListener('pointerleave', () => { puntero = null; });
 const sobreTarima = () => puntero && Math.abs(puntero.x - CX) < 1.35 * U && puntero.y > ARRIBA + 0.95 * U && puntero.y < ARRIBA + 4.32 * U;
-function entrar() { adentro = true; entra = 0; contento = t; vestidor.atrapar(); estado(); nube(0.64 * ESCALA, 1.2, Math.max(0.45, 0.7 * ESCALA), 9); sonidos.sonar('puf'); }
+function entrar() { adentro = true; entra = 0; contento = brinco = t; vestidor.atrapar(); estado(); nube(0.64 * ESCALA, 1.2, Math.max(0.45, 0.7 * ESCALA), 9); sonidos.sonar('puf'); }
 async function salir() {
   if (saliendo) return;
   if (fila) { puesto = fila; fila = null; escena.vestir(puesto); vestidor.guardar(puesto); } // no se pierde lo que se estaba poniendo
@@ -198,7 +198,7 @@ function cuadro(ms) {
   const { gato } = escena; entra = adentro ? Math.min(1, entra + dt / 0.45) : 0;
   gato.raiz.visible = adentro && entra > 0.12 && cierre < 1; // cerrada no se ve, ni por arriba
   if (gato.raiz.visible) {
-    const lado = puntero ? limitar((puntero.x - CX) / 310, -1, 1) : 0, frente = 0.10 + (arrastre ? 0 : lado * 0.20 * (1 - hace)) + giro + (gato.panza && especialidad === 'dormir' ? 1.05 * hace : 0), r = frente + espaldas * (2.6 - frente + VUELTA * Math.round((frente - 2.6) / VUELTA)), u = t - contento, salto = u > 0 && u < 0.5 ? Math.sin(u / 0.5 * Math.PI) : 0;
+    const lado = puntero ? limitar((puntero.x - CX) / 310, -1, 1) : 0, frente = 0.10 + (arrastre ? 0 : lado * 0.20 * (1 - hace)) + giro + (gato.panza && especialidad === 'dormir' ? 1.05 * hace : 0), r = frente + espaldas * (2.6 - frente + VUELTA * Math.round((frente - 2.6) / VUELTA)), u = t - contento, b = t - brinco, salto = b > 0 && b < 0.5 ? Math.sin(b / 0.5 * Math.PI) : 0; // salta solo al entrar
     gato.raiz.rotation.y = r;
     gato.posar({ t, faseCola: t * 2.4, marcha: pasos.paso({ x: 0, z: 0 }, r, gato.reposo, 0, dt), mirar: lado * 0.3 * (1 - hace), alza: 0.4, giro: limitar((metaGiro - giro) * 0.8, -1, 1), feliz: u < 1.3 && !come ? 1 : 0, parpadeo: especialidad === 'chef' ? hace > 0.5 : u > 1.3 && t % 3.7 < 0.13,
       sentar: hace, dormir: especialidad === 'dormir' ? hace : 0, teclear: especialidad === 'dormir' ? 0 : hace, teclas: aplasta, manos: come?.manos, gesto: come?.gesto, pesoGesto: come ? 1 : 0, objetivo: { x: Math.sin(r) * 0.66, z: Math.cos(r) * 0.66 } });
