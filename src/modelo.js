@@ -31,7 +31,7 @@ const SHIBA = { // pelo, lomo, fuego (el borde entre el pelo y la crema), crema,
   crema: [0xf8e6ca, 0xedcfa3, 0xfcf0dc, 0xfffaf2, 0xf8dccb, 0xe2b39c],
 };
 const ESQUELETO = { // hueso, hueso gastado, cuencas y grieta, hueso claro, adentro de las orejas
-  hueso: [0xdccfb2, 0xa48e6a, 0x17110f, 0xf3e9d2, 0x4a3b36, 0x4a3b36],
+  hueso: [0xe6d9c0, 0xc2b092, 0x2a2130, 0xf7eedc, 0x6b5a6e, 0x6b5a6e],
   menta: [0xc6ecd8, 0x93ccb1, 0x1b3833, 0xecfff5, 0x3f6e62, 0x3f6e62],
   lila: [0xdccdf5, 0xb09ad6, 0x2b2044, 0xf6f0ff, 0x685290, 0x685290],
   rosa: [0xf8d2dc, 0xdf9fb1, 0x40202c, 0xfff1f4, 0x8e5266, 0x8e5266],
@@ -50,7 +50,7 @@ const CUERPO = { cuello: [0, 0.62, 0.26], teclado: 0.66, baja: [-0.115, -0.165],
 const ESPECIES = {
   gato: { datos: datosGato, paletas: PALETAS },
   shiba: { datos: datosShiba, paletas: SHIBA, perro: true, nariz: [0.072, 0.046, 0.046], colorNariz: 0x17100e, distancia: 1.10 },
-  esqueleto: { datos: datosEsqueleto, paletas: ESQUELETO, hueso: true },
+  esqueleto: { datos: datosEsqueleto, paletas: ESQUELETO, hueso: true, colorNariz: 0x2a2130, parpado: 0xfff6e4 },
   // Duerme panza arriba, con las patas abiertas
   pibble: { datos: datosPibble, paletas: PIBBLE, perro: true, panza: true, brillo: true, nariz: [0.088, 0.046, 0.056], colorNariz: 0x3a3036, tronco: [0.285, 0.30, 0.262], almohada: -0.62, distancia: 1.10, espalda: [0.27, -0.20, 0.84], lentes: { sale: 0.075, escala: 1.08 } },
   cobayo: { datos: datosCobayo, paletas: COBAYO, cobayo: true, talla: 1.1, colorNariz: 0xd4918c, cuello: [0, 0.535, 0.13], teclado: 0.74, baja: [-0.03, -0.045], incl: [0.10, 0.46], mira: 0.16, arco: 1.7, tronco: [0.42, 0.40, 0.38], sombra: [0.47, 0.80],
@@ -102,7 +102,7 @@ export function crearModelo(especie = 'gato') {
   // ---- Cara: cuelga del hueso de la cabeza
   const cabeza = new THREE.Group(), espalda = new THREE.Group(); cabeza.matrixAutoUpdate = espalda.matrixAutoUpdate = false; cuerpo.add(cabeza, espalda);
   const liso = (color) => new THREE.MeshBasicMaterial({ color });
-  const mat = { linea: liso(LINEA), ojo: liso(0x17100e), tapa: new THREE.MeshToonMaterial({ gradientMap }), nariz: liso(E.colorNariz), parpado: liso(E.parpado), bigote: liso(0xfffaf2), blanco: liso(0xffffff), boca: liso(0x9c4038), lengua: liso(0xf39a8c), gota: liso(0x7cc8ee), estrella: liso(0xffd83d) };
+  const mat = { linea: liso(LINEA), ojo: liso(0x17100e), nariz: liso(E.colorNariz), parpado: liso(E.parpado), bigote: liso(0xfffaf2), blanco: liso(0xffffff), boca: liso(0x9c4038), lengua: liso(0xf39a8c), gota: liso(0x7cc8ee), estrella: liso(0xffd83d) };
   const malla = (padre, g, m, x = 0, y = 0, z = 0) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); padre.add(o); return o; };
   const grupo = (padre, p, n) => { const g = new THREE.Group(); g.position.copy(p); if (n) g.quaternion.setFromUnitVectors(new V3(0, 0, 1), n); padre.add(g); return g; };
   const tubo = (pts, r) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, r, 7);
@@ -110,19 +110,16 @@ export function crearModelo(especie = 'gato') {
   const A = datos.anclas, ro = A.ojo, ojos = [], cerrados = [], espirales = [], cejas = [];
   A.ojos.forEach(([p, n], i) => {
     const s = i ? -1 : 1, P = vec(p), n3 = vec(n).add(new V3(0, 0, 0.6)).normalize(), en = (fuera) => grupo(cabeza, P.clone().addScaledVector(n3, fuera), n3);
-    if (hueso) { // cuencas vacias: lo unico que hace es cerrarlas
-      const c = en(-0.035); malla(c, new THREE.SphereGeometry(1, 28, 18).scale(0.150, 0.158, 0.075), mat.tapa); malla(c, arco(0.120, 0.011, 2.3).rotateZ(Math.PI + 0.42).scale(1, 0.42, 1), mat.linea, 0, 0.030, 0.062); cerrados.push(c); return;
-    }
     const o = en(E.ojo[1] * ro); malla(o, new THREE.SphereGeometry(ro, 32, 20).scale(0.95, 1.08, E.ojo[0]), mat.ojo); ojos.push(o);
     if (E.brillo) malla(o, new THREE.SphereGeometry(ro * 0.2, 12, 8).scale(1, 1.1, 0.5), mat.blanco, ro * 0.24, ro * 0.42, ro * E.ojo[0] * 0.86);
-    const c = en(0.008); malla(c, arco(ro * 1.05, 0.013, 2.4).rotateZ(Math.PI + 0.37).scale(1, 0.6, 1), mat.parpado, 0, ro * 0.25); cerrados.push(c);
+    const c = en(hueso ? 0.035 : 0.008); malla(c, arco(ro * 1.05, 0.013, 2.4).rotateZ(Math.PI + 0.37).scale(1, 0.6, 1), mat.parpado, 0, ro * 0.25); cerrados.push(c);
     const e = en(0.01), re = Math.min(0.115, ro * 1.5); malla(e, new THREE.SphereGeometry(re, 20, 14).scale(1, 1, 0.2), mat.blanco);
     e.espiral = malla(e, tubo(Array.from({ length: 32 }, (_, k) => new V3(Math.cos(k * 0.4) * k / 32 * re * 0.92, Math.sin(k * 0.4) * k / 32 * re * 0.92, 0)), re * 0.09), mat.ojo, 0, 0, re * 0.2); espirales.push(e);
     const j = en(0.03); malla(j, new THREE.CapsuleGeometry(0.014, ro * 1.7, 4, 8).rotateZ(Math.PI / 2 + s * 0.42), mat.linea, -s * ro * 0.1, ro * 1.35); cejas.push(j);
   });
   { const g = new THREE.SphereGeometry(1, 24, 16), a = g.attributes.position; // triangulito redondeado
     for (let i = 0; i < a.count; i++) a.setX(i, a.getX(i) * (0.72 + 0.42 * a.getY(i)));
-    if (!E.cobayo && !hueso) malla(cabeza, g.scale(...E.nariz), mat.nariz, ...A.nariz);
+    if (!E.cobayo) malla(cabeza, g.scale(...E.nariz), mat.nariz, ...A.nariz);
     if (E.cobayo) { // la nariz va pintada en la malla: aca solo los dos orificios inclinados y el surco hasta la boca
       const osc = liso(0x6e3c40); A.orificios.forEach(([p, n], i) => malla(grupo(cabeza, vec(p), vec(n).add(new V3(0, 0, 0.8)).normalize()), new THREE.SphereGeometry(1, 14, 10).scale(0.023 * E.talla, 0.0085 * E.talla, 0.007).rotateZ((i ? -1 : 1) * 0.62), osc));
       malla(cabeza, tubo(A.surco.map(vec), 0.0045 * E.talla), liso(0xb9807a));
@@ -131,7 +128,7 @@ export function crearModelo(especie = 'gato') {
   const [ph, nh] = A.hocico.map(vec), boca = () => grupo(cabeza, ph.clone().addScaledVector(nh, 0.004), nh);
   const bocas = { normal: new THREE.Group(), feliz: boca(), triste: boca(), huh: boca(), enojo: boca(), come: boca() };
   cabeza.add(bocas.normal);
-  for (const pts of A.boca) malla(bocas.normal, tubo(pts.map(vec), 0.0075), mat.linea);
+  for (const pts of A.boca) { malla(bocas.normal, tubo(pts.map(vec), hueso ? 0.0105 : 0.0075), mat.linea); if (hueso) for (const q of [pts[0], pts.at(-1)]) malla(bocas.normal, new THREE.SphereGeometry(0.0105, 10, 8), mat.linea, ...q); }
   if (E.cobayo) malla(bocas.normal, new THREE.SphereGeometry(1, 16, 10).scale(0.030 * E.talla, 0.013 * E.talla, 0.014), mat.nariz, ph.x, ph.y - 0.012 * E.talla, ph.z); // el labio de abajo
   for (const s of [-1, 1]) malla(bocas.feliz, arco(0.034, 0.0075).rotateZ(Math.PI), mat.linea, s * 0.034, 0.014, 0.004);
   malla(bocas.feliz, new THREE.SphereGeometry(0.036, 16, 12).scale(0.95, 1.05, 0.35), mat.boca, 0, -0.026, -0.002);
@@ -157,7 +154,7 @@ export function crearModelo(especie = 'gato') {
   });
 
   function pintar(color) {
-    const [pelo, lomo, raya, crema, rosa, rosa2] = (paletas[color] ?? Object.values(paletas)[0]).map((c) => new THREE.Color(c)), a = geo.attributes.color, c = new THREE.Color(); mat.tapa.color.copy(pelo).lerp(lomo, 0.55);
+    const [pelo, lomo, raya, crema, rosa, rosa2] = (paletas[color] ?? Object.values(paletas)[0]).map((c) => new THREE.Color(c)), a = geo.attributes.color, c = new THREE.Color();
     for (let i = 0; i < N; i++) {
       const k = (j) => capas[i * 6 + j] / 255;
       c.copy(pelo).lerp(lomo, k(0)).lerp(raya, k(1)).lerp(crema, k(2)).lerp(rosa, k(3)).lerp(rosa2, k(4)).multiplyScalar(k(5) * 1.25);
@@ -300,14 +297,14 @@ export function crearModelo(especie = 'gato') {
       const [y, z] = apoyo(anguloBola); cuerpo.position.set(0, mezcla(0, y, r), mezcla(0, z, r));
     }
 
-    const mareado = mareo > 0.4, contento = !mareado && feliz > 0.5 && duerme < 0.4, dormido = !mareado && (duerme > 0.4 || parpadeo);
-    for (const o of ojos) { o.visible = !dormido && !mareado; o.scale.setScalar(1 + 0.12 * Math.max(arrastrar, peso)); }
+    const mareado = mareo > 0.4, contento = !mareado && feliz > 0.5 && duerme < 0.4, dormido = !mareado && (duerme > 0.4 || parpadeo), gira = mareado && !hueso; // el esqueleto no tiene gestos: solo cierra los ojos
+    for (const o of ojos) { o.visible = !dormido && !gira; o.scale.setScalar(1 + (hueso ? 0 : 0.12) * Math.max(arrastrar, peso)); }
     for (const o of cerrados) o.visible = dormido;
-    for (const e of espirales) { e.visible = mareado; e.espiral.rotation.z = -t * 7; }
-    const cara = mareado ? 'triste' : dormido && !parpadeo ? 'normal' : gesto && pesoGesto > 0.5 ? gesto : contento || (perro && trota + galopa > 0.5) ? 'feliz' : 'normal';
-    for (const k in bocas) bocas[k].visible = k === cara && !hueso; // el esqueleto no tiene gestos
+    for (const e of espirales) { e.visible = gira; e.espiral.rotation.z = -t * 7; }
+    const cara = hueso ? 'normal' : mareado ? 'triste' : dormido && !parpadeo ? 'normal' : gesto && pesoGesto > 0.5 ? gesto : contento || (perro && trota + galopa > 0.5) ? 'feliz' : 'normal';
+    for (const k in bocas) bocas[k].visible = k === cara;
     for (const o of cejas) o.visible = cara === 'enojo';
-    orbita.visible = mareado; gota.visible = mareado && !hueso;
+    orbita.visible = mareado; gota.visible = gira;
     estrellas.forEach((e, i) => { const a = t * 4 + i * Math.PI * 2 / 3; e.position.set(Math.cos(a) * 0.55, 0, Math.sin(a) * 0.4); e.rotation.y = -raiz.rotation.y; });
   }
 

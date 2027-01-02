@@ -143,30 +143,15 @@ def f_cuerpo(p):
         d = unir(d, elipse(p, (x * 1.10, P['fdel'] + .045, .062), (r * 1.0, r * 1.28, .078)), .06)
     return d
 # El esqueleto: cada parte por separado, para que al exportar cada una siga a su hueso
-LOMO_E = [(-.44, .495), (-.34, .545), (-.24, .580), (-.14, .598), (-.04, .602), (.06, .592), (.15, .570), (.23, .55)]   # vertebras: adelante, alto
-# La cabeza redonda del gatito, en calavera: cuencas vacias, hueco de la nariz y una hilera de dientes
-def cabeza_e(p):
-    d = elipse(p, C + RC * [0, -.02, .05], RC * [.99, .98, .96]); d = unir(d, elipse(p, C + RC * [0, .36, -.50], RC * [.66, .58, .40]), .12)                      # mandibula
-    for s in (1, -1): d = unir(d, elipse(p, C + RC * [s * .62, .40, -.25], RC * [.34, .40, .17]), .10)                                                              # pomulos
-    return d
-_z = np.linspace(.2, 1.3, 441)
-def frente(hx, hz): q = C + RC * np.stack([np.full(441, hx), _z, np.full(441, hz)], -1); return q[np.argmax(cabeza_e(q) > 0)]                                      # el punto de la cara en ese lugar
-DIENTES = [(s * x, l, r) for s in (1, -1) for x, l, r in ((.052, .050, .0215), (.155, .050, .0215), (.262, .085, .0240), (.365, .042, .0200))]; Z_BOCA = -.47
-def cuenca(p, s): return elipse(p, frente(s * .41, .02) - np.array([0, .03, 0]), (.140, .150, .152), Matrix.Rotation(math.radians(s * 16), 3, 'Y'))
-def hueco_nariz(p): a = frente(0, -.235); return unir(elipse(p, a - np.array([0, 0, .012]), (.022, .07, .032)), np.minimum(*[elipse(p, a + np.array([s * .020, 0, .010]), (.022, .07, .022)) for s in (1, -1)]), .012)
-def tajo(p):  # la boca: un surco derecho donde van los dientes
-    q = [frente(x, Z_BOCA) for x in (-.46, -.30, -.10, .10, .30, .46)]; return np.minimum.reduce([hueso(p, a, b, .046 if 0 < i < 4 else .034, .046 if 0 < i < 4 else .034) for i, (a, b) in enumerate(zip(q, q[1:]))])
-def f_dientes(p):
-    d = np.full(p.shape[:-1], 9.); v = lambda z: np.array([0, 0, z])
-    for x, l, r in DIENTES:
-        a = frente(x, Z_BOCA) - np.array([0, .016, 0]); colmillo = l > .08
-        d = np.minimum(d, hueso(p, a + v(.050), a + v(.050 - l) + np.array([0, .012 if colmillo else 0, 0]), r, .007 if colmillo else r * .86)); d = np.minimum(d, hueso(p, a - v(.052), a - v(.030 if colmillo else .024), r * .9, r * .8))
-    return d
+LOMO_E = [(-.42, .50), (-.30, .565), (-.17, .595), (-.04, .600), (.09, .580), (.20, .55)]   # vertebras: adelante, alto
 def f_craneo(p):
-    d = cabeza_e(p)
+    d = elipse(p, C + RC * [0, -.02, .06], RC * [.99, .98, .95]); q = p - C; ax = np.abs(q[..., 0])
+    d = unir(d, elipse(p, C + RC * [0, .30, -.52], RC * [.66, .58, .40]), .12)                                                       # mandibula
     for s in (1, -1):
-        d = restar(d, cuenca(p, s), .025); d = restar(d, elipse(p, C + RC * [s * 1.06, .30, -.56], [.11, .18, .090]), .07)                                         # cuencas, y hueco entre pomulo y mandibula
-    d = restar(d, hueco_nariz(p), .012); return np.minimum(restar(d, tajo(p), .012), f_dientes(p))
+        d = unir(d, elipse(p, C + RC * [s * .57, .42, -.27], RC * [.35, .42, .18]), .11)                                            # pomulos
+        d = restar(d, elipse(p, C + RC * [s * .415, .98, -.045], [P['ojo'] * 1.10, .17, P['ojo'] * 1.22]), .035)                     # cuencas
+        d = restar(d, elipse(p, C + RC * [s * 1.06, .34, -.56], [.10, .17, .085]), .07)                                               # hueco entre pomulo y mandibula
+    return d
 def nudo(p, a, b, r, g):  # hueso de dibujito: cana fina con dos bolitas en cada punta
     a, b = np.array(a, float), np.array(b, float); d = hueso(p, a, b, r, r); l = np.array([1., 0, 0]) * g
     for q in (a, b):
@@ -175,32 +160,30 @@ def nudo(p, a, b, r, g):  # hueso de dibujito: cana fina con dos bolitas en cada
 def f_torso_e(p):
     d = np.full(p.shape[:-1], 9.)
     for f, z in LOMO_E:
-        d = np.minimum(d, unir(elipse(p, (0, f, z), (.050, .036, .042)), hueso(p, (0, f, z), (0, f - .040, z + .100), .022, .008), .02))      # vertebra con su espina
-    for a, b in zip(LOMO_E, LOMO_E[1:]): d = unir(d, hueso(p, (0, *a), (0, *b), .020, .020), .02)
+        d = np.minimum(d, unir(elipse(p, (0, f, z), (.062, .050, .052)), hueso(p, (0, f, z), (0, f - .022, z + .070), .026, .019), .03))      # vertebra con su espina
+    for a, b in zip(LOMO_E, LOMO_E[1:]): d = unir(d, hueso(p, (0, *a), (0, *b), .026, .026), .03)
     d = unir(d, hueso(p, (0, *LOMO_E[-1]), (0, .27, .66), .040, .045), .04)                                                            # cuello
-    for f, zc, a, b in ((.170, .420, .160, .150), (.085, .420, .185, .165), (.0, .425, .195, .168), (-.085, .435, .185, .155), (-.165, .455, .155, .128)):                                     # costillas
+    for f, zc, a, b in ((.155, .420, .175, .150), (.030, .425, .195, .165), (-.095, .440, .180, .150)):                                     # costillas
         q = p - np.array([0, f, zc]); g = q[..., 1] + .16 * q[..., 2]; r = largo(np.stack([q[..., 0] / a, q[..., 2] / b], -1)); aro = (r - 1) * np.minimum(a, b) * 1.02
-        d = unir(d, np.sqrt(aro ** 2 + (g * .95) ** 2) - .0185, .012)
-    d = unir(d, hueso(p, (0, .175, .275), (0, -.06, .270), .028, .020), .02)                                                          # esternon
+        d = unir(d, np.sqrt(aro ** 2 + (g * .95) ** 2) - .0285, .022)
+    d = unir(d, hueso(p, (0, .175, .275), (0, -.09, .285), .036, .028), .03)                                                          # esternon
     for s in (1, -1):
-        d = unir(d, hueso(p, (0, -.42, .485), (s * .135, -.375, .40), .036, .052), .04)                                                # cadera
-        d = unir(d, hueso(p, (0, .19, .52), (s * .135, .19, .40), .028, .036), .03)                                                    # hombros
+        d = unir(d, hueso(p, (0, -.42, .485), (s * .135, -.375, .40), .050, .066), .05)                                                # cadera
+        d = unir(d, hueso(p, (0, .19, .52), (s * .135, .19, .40), .036, .044), .04)                                                    # hombros
     return d
 def f_pata_e(p, s, fz):
     x = s * P['xp']
-    if fz > 0: return nudo(p, (x * 1.03, P['fdel'] - .045, .345), (x * 1.10, P['fdel'], .135), .026, .024)
-    return nudo(p, (x * 1.12, P['ftra'] - .015, .345), (x * 1.18, P['ftra'] + .008, .135), .029, .025)
+    if fz > 0: return nudo(p, (x * 1.03, P['fdel'] - .045, .345), (x * 1.10, P['fdel'], .150), .034, .026)
+    return nudo(p, (x * 1.12, P['ftra'] - .015, .345), (x * 1.18, P['ftra'] + .008, .150), .038, .028)
 def f_pie_e(p, s, fz):
-    x = s * P['xp'] * (1.10 if fz > 0 else 1.18); f0 = P['fdel' if fz > 0 else 'ftra']; d = elipse(p, (x, f0 + .010, .070), (.046, .052, .044))
-    for k in (-1.5, -.5, .5, 1.5):                                                                                                            # dedos finos con garras
-        a, b = (x + k * .034, f0 + .085 - .008 * k * k, .056), (x + k * .043, f0 + .135 - .010 * k * k, .030)
-        d = unir(d, hueso(p, (x + k * .018, f0 + .03, .062), a, .019, .021), .012); d = unir(d, hueso(p, a, b, .021, .017), .008); d = unir(d, hueso(p, b, (b[0], b[1] + .050, .010), .015, .004), .006)
+    x = s * P['xp'] * (1.10 if fz > 0 else 1.18); f0 = P['fdel' if fz > 0 else 'ftra']; d = elipse(p, (x, f0 + .015, .066), (.072, .075, .058))
+    for k in (-1, 0, 1): d = unir(d, elipse(p, (x + k * .052, f0 + .100 - .016 * abs(k), .044), (.033, .058, .041)), .016)                  # dedos
     return d
 def f_cola_e(p):  # una vertebra por tramo del esqueleto de la app
     d = np.full(p.shape[:-1], 9.); n = len(COLA) - 1
     for i in range(9):
         k = (i + .5) / 9 * n; j = min(int(k), n - 1); q = np.array(COLA[j]) + (np.array(COLA[j + 1]) - np.array(COLA[j])) * (k - j); u = np.array(COLA[j + 1]) - np.array(COLA[j]); u = u / np.linalg.norm(u); e = .034 - .0012 * i
-        d = np.minimum(d, hueso(p, q - u * e * .75, q + u * e * .75, .044 - .0024 * i, .036 - .0024 * i))
+        d = np.minimum(d, hueso(p, q - u * e * .75, q + u * e * .75, .058 - .0022 * i, .050 - .0022 * i))
     return d
 def partes_e(p):
     ex = [restar(np.minimum(f_oreja(p, s), f_oreja(p, s) + .004), elipse((p - oreja(s)[1]) @ oreja(s)[0] / oreja(s)[2], (0, .05, .11), (.100, .085, .19)), .03) for s in (1, -1)]
@@ -300,21 +283,18 @@ def pintar_shiba(p, nor, h, dh, db, dc, do, cab, t, cola, r1, r2, sombra):
 def pintar_esqueleto(p, nor, h, r1, r2):
     # Capas: 0 hueso gastado, 1 oscuro (cuencas, grieta y adentro de las orejas), 2 hueso claro, 5 sombra
     n = len(p); hx, hf, hz = h.T; q = partes_e(p); capas = np.zeros((n, 6)); cab = tr(np.minimum(q['torso'], np.minimum.reduce(q['patas'])) - np.minimum(q['craneo'], np.minimum(*q['orejas'])), -.02, .02)
-    diente = tr(.006 - f_dientes(p), -.004, .004) * cab; adentro = np.minimum(np.minimum(cuenca(p, 1), cuenca(p, -1)), hueco_nariz(p))
-    capas[:, 2] = np.maximum(tr(nor[:, 2] + .35 * r1, .1, 1.) * .55, diente); capas[:, 0] = np.clip(tr(-nor[:, 2] + .6 * r1 + .4 * r2, -.3, .8) * .8 + 1.3 * np.maximum(r1 + .5 * r2 - .12, 0), 0, 1) * (1 - diente)
-    hondo = (1 - tr(adentro, .002, .030)) * tr(hf, .0, .12) * cab * (1 - diente)   # las cuencas y la nariz, negras
-    boca = (1 - tr(tajo(p), -.004, .010)) * tr(hf, .2, .4) * (1 - diente) * cab
-    sutura = (1 - tr(np.abs(hx - .030 * np.sin(hf * 17) - .018 * np.sin(hf * 41)), .008, .026)) * tr(hz, .30, .45) * tr(hf, -.75, -.6) * .75 * cab                                # la union de los huesos, arriba
-    for pts in ([(.18, .62), (.30, .46), (.27, .34), (.42, .18)], [(-.34, .20), (-.44, .02), (-.38, -.10)]):                                                                     # rajaduras
-        for a, b in zip(pts, pts[1:]):
-            a, b = np.array(a), np.array(b); w = np.stack([hx, hf], -1) - a; t = np.clip(w @ (b - a) / ((b - a) @ (b - a)), 0, 1); sutura = np.maximum(sutura, (1 - tr(largo(w - t[:, None] * (b - a)), .008, .028)) * tr(hz, .3, .5) * .8 * cab)
-    capas[:, 1] = np.maximum(np.maximum(hondo, boca), sutura)
+    capas[:, 2] = np.maximum(tr(nor[:, 2] + .25 * r1, -.1, .9) * .75, tr(hf, .2, .9) * cab * .8); capas[:, 0] = tr(-nor[:, 2] + .5 * r1, .0, .9) * .85
+    cuenca = np.maximum(*[1 - tr(np.sqrt(((hx - s * .415) * RC[0] / (P['ojo'] * 1.03)) ** 2 + ((hz + .045) * RC[2] / (P['ojo'] * 1.15)) ** 2), .90, 1.06) for s in (1, -1)]) * tr(hf, .3, .5) * cab
+    grieta = np.zeros(n); pts = [(-.235, .40), (-.285, .50), (-.215, .565), (-.275, .655), (-.225, .73)]
+    for a, b in list(zip(pts, pts[1:])) + [((-.215, .565), (-.14, .60))]:
+        a, b = np.array(a), np.array(b); w = np.stack([hx, hz], -1) - a; t = np.clip(w @ (b - a) / ((b - a) @ (b - a)), 0, 1); grieta = np.maximum(grieta, 1 - tr(largo(w - t[:, None] * (b - a)), .012, .034))
+    capas[:, 1] = np.maximum(cuenca, grieta * tr(hf, -.1, .2) * cab * .8)
     capas[:, [0, 2]] *= 1 - capas[:, 1:2]
     for s in (1, -1):
         g, base, e = oreja(s); a = (p - base) @ g / e; w = np.clip((a[:, 2] + .05) / .33, 0, 1); borde = np.abs(a[:, 0]) / (.135 * np.sqrt(np.clip(1 - w ** 1.7, 0, 1)) + .001)
         capas[:, 3] = np.maximum(capas[:, 3], (1 - tr(borde, .62, .95)) * tr(nor @ g[:, 1], .0, .4) * tr(a[:, 1], -.07, -.03) * tr(f_craneo(p), .002, .03) * (np.abs(a[:, 0]) < .22) * (a[:, 2] < .36) * (a[:, 1] < .12))
-    k = 1 + .05 * r1 + .05 * r2; capas[:, 5] = k / 1.25; c = np.tile(hexa(0xDCCFB2), (n, 1))
-    for i, col in enumerate((0xA48E6A, 0x17110F, 0xF3E9D2, 0x4A3B36)): c = mez(c, hexa(col), capas[:, i])
+    k = 1 + .05 * r1 + .05 * r2; capas[:, 5] = k / 1.25; c = np.tile(hexa(0xEFE6D6), (n, 1))
+    for i, col in enumerate((0xCDBDA6, 0x2A2130, 0xFFFBF2, 0x6B5A6E)): c = mez(c, hexa(col), capas[:, i])
     return c, capas
 def pintar_pibble(p, nor, h, dh, db, dc, cab, t, cola, r1, r2, k):
     # Capas: 0 lomo, 1 hocico oscuro y ombligo, 2 pecho claro, 3 adentro de las orejas, 4 panza y patitas rosadas, 5 sombra
@@ -475,9 +455,6 @@ def detalles(gato):
         a = detalles_shiba(en_cara)
         if COBAYO: a['bigotes'] = bigotes(arbol, B, 1, ((.72, -.20, .42, .17), (.70, -.29, .20, .23), (.69, -.38, .0, .26), (.68, -.47, -.22, .24), (.66, -.57, -.45, .18)))
         return a
-    if HUESOS:  # sin ojos, nariz ni boca: la cara es el hueso
-        t3 = lambda q: [round(float(q[0]), 4), round(float(q[2]), 4), round(float(q[1]), 4)]
-        return dict(ojos=[[t3(frente(s * .41, .02)), [s * .36, .02, .93]] for s in (1, -1)], ojo=P['ojo'], nariz=t3(frente(0, -.235)), hocico=[t3(frente(0, Z_BOCA)), [0, 0, 1]], boca=[], bigotes=[])
     negro, nariz, boca, blanco = material('ojo', hexa(0x17100E)), material('nariz', hexa(0xE77F7C), .12), material('boca', hexa(0x6E3A30)), material('bigote', hexa(0xFFFAF2), .35)
     r = P['ojo']; anclas = dict(ojos=[], ojo=r, bigotes=[], boca=[])
     t3 = lambda q: [round(float(q[0]), 4), round(float(q[2]), 4), round(float(-q[1]), 4)]
@@ -498,10 +475,8 @@ def detalles(gato):
     for s, a in ((1, .125), (-1, .105)):
         pts = [en_cara(s * a * k, zz)[0] + Vector((0, -.002, 0)) for k, zz in ((0, -.345), (.25, -.405), (.7, -.415), (1, -.375 if s > 0 else -.385))]
         trazo(pts, .0055 * e, boca, 'boca'); anclas['boca'].append([t3(q) for q in pts])
-    if HUESOS:  # sonrisa de calavera: una linea ancha con dientes marcados, y sin bigotes
-        anclas['boca'] = []; linea = lambda u: (-.50 + .085 * abs(u) ** 2.2)
-        for us in ([-1, -.66, -.33, 0], [0, .33, .66, 1]): anclas['boca'].append([t3(en_cara(.30 * u, linea(u))[0] + Vector((0, -.003, 0))) for u in us])
-        for u in (-.72, -.36, 0, .36, .72): anclas['boca'].append([t3(en_cara(.30 * u, linea(u) + v)[0] + Vector((0, -.003, 0))) for v in (.060, .0, -.060)])
+    if HUESOS:  # una sola boca, seria: dos rayitas en punta para arriba, sin dientes ni bigotes
+        anclas['boca'] = [[t3(en_cara(s * .185 * k, -.385 - .125 * k)[0] + Vector((0, -.003, 0))) for k in (0, .33, .66, 1)] for s in (1, -1)]
         return anclas
     for s in (1, -1):
         for hz, az, lar in ((-.20, .16, .25), (-.31, -.02, .28), (-.42, -.22, .24)):
