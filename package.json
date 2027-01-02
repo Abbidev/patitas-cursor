@@ -44,7 +44,7 @@
       "target": [
         "nsis"
       ],
-      "icon": "empaquetado/icono.ico"
+      "icon": "src/icono.ico"
     },
     "nsis": {
       "oneClick": true,

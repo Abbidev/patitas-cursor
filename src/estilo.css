@@ -1,27 +1,29 @@
 /* Colores y controles del panel y del vestidor. Cada color tiene un solo trabajo:
    tela: la cortina, y nada mas. accion: el boton principal. El resto de los controles es neutro.
    El tema lo elige main.js (nativeTheme): "Sistema" sigue al de Windows. vestidor.js lee de aca los colores del probador. */
+@font-face { font-family: "Baloo 2"; src: url(fuentes/baloo-2.woff2) format("woff2"); font-weight: 400 800; font-display: block; }
+@font-face { font-family: "Nunito Sans"; src: url(fuentes/nunito-sans.woff2) format("woff2"); font-weight: 400 700; font-display: block; }
 :root {
   color-scheme: light;
-  --fondo: #f6ead6; --alto: #fffaf0; --linea: #e3d1b4; --tinta: #33211b; --gris: #74594e;
-  --accion: #8a4560; --accion-encima: #9d5672; --sobre: #fff8ea;
-  --elegido: #ecd9b8; --control: #74594e; --borde: #94796a; --halo: transparent;
-  --tela: #e07b95; --dorado: #f3dfb6; --tarima: #a56b43; --alfombra: #fff0d6;
+  --fondo: #f6f3f5; --alto: #fffdff; --linea: #dfd8e4; --tinta: #2b2731; --gris: #655d70;
+  --accion: #574a94; --accion-encima: #6757a8; --sobre: #fffaf2;
+  --elegido: #e2dbee; --control: #5f5670; --borde: #8a8195; --halo: transparent;
+  --tela: #7c70c4; --dorado: #f3dfb6; --tarima: #a56b43; --alfombra: #fff0d6;
 }
 @media (prefers-color-scheme: dark) {
   :root {
     color-scheme: dark;
-    --fondo: #2b211e; --alto: #3a2d28; --linea: #50403a; --tinta: #fbf1e4; --gris: #c9b5a6;
-    --accion: #f4bccb; --accion-encima: #f9cfda; --sobre: #331a22;
-    --elegido: #5d4a42; --control: #e8d9c8; --borde: #9a8274; --halo: #fff8ec;
-    --tela: #d06881; --dorado: #e6cf9f; --tarima: #7c4f35; --alfombra: #ecd9ba;
+    --fondo: #211e28; --alto: #2e2a37; --linea: #433d50; --tinta: #f6f3f5; --gris: #bdb4c8;
+    --accion: #f2c14e; --accion-encima: #f7d170; --sobre: #2b2210;
+    --elegido: #4a4260; --control: #ddd6e6; --borde: #8d849c; --halo: #fff8ec;
+    --tela: #7166b8; --dorado: #e6cf9f; --tarima: #7c4f35; --alfombra: #ecd9ba;
   }
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: transparent; user-select: none; }
-body { font: 14px/1.35 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; color: var(--tinta); }
-h1 { margin: 0; font-size: 21px; font-weight: 600; line-height: 1.25; }
+body { font: 14px/1.35 "Nunito Sans", "Segoe UI", system-ui, sans-serif; color: var(--tinta); }
+h1 { margin: 0; font: 700 23px/1.15 "Baloo 2", "Segoe UI", sans-serif; }
 button { font: inherit; color: inherit; cursor: inherit; margin: 0; background: none; border: 0; }
 :focus-visible { outline: 2px solid var(--tinta); outline-offset: 2px; }
 .ventana { background: var(--fondo); border: 2px solid #2a1815; outline: 3px solid #fff; border-radius: 12px; overflow: hidden; } /* linea oscura y borde blanco, como la mascota */

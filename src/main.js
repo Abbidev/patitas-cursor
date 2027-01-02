@@ -1,4 +1,4 @@
-const { app, BrowserWindow, Tray, Menu, nativeImage, screen, ipcMain, globalShortcut, powerMonitor, nativeTheme } = require('electron');
+const { app, BrowserWindow, Tray, Menu, screen, ipcMain, globalShortcut, powerMonitor, nativeTheme } = require('electron');
 const { spawn } = require('child_process');
 const fs = require('fs');
 const path = require('path');
@@ -239,7 +239,7 @@ async function abrirVestidor() {
 }
 function cerrarVestidor() { if (vestidor && !vestidor.isDestroyed() && vestidor.isVisible()) vestidor.hide(); }
 
-const icono = () => nativeImage.createFromPath(path.join(__dirname, 'icono.png')).resize({ width: 32, height: 32, quality: 'best' });
+const icono = () => path.join(__dirname, 'icono.ico'); // trae todas las medidas: Windows elige la justa
 
 app.on('window-all-closed', () => {});
 app.on('will-quit', () => { globalShortcut.unregisterAll(); cursor.restaurar(); });
