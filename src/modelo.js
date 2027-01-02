@@ -17,7 +17,7 @@ const PIBBLE = { // pelo, lomo, hocico y contorno de los ojos, pecho, adentro de
   negro: [0x56525c, 0x423f49, 0x2f2c34, 0xf1e9e4, 0xc78f8c, 0xd6a09b],
 };
 const COBAYO = { // blanco, mancha, mancha mas oscura, blanco crema, piel rosada, orejas
-  canela: [0xfdf7f0, 0xdcb17c, 0xc18d57, 0xf1e5d8, 0xe6a89f, 0x5f4843],
+  canela: [0xfdf7f0, 0xdcb17c, 0xb9814a, 0xf6eadb, 0xdf9f97, 0x5f4843],
   rojizo: [0xfdf7f2, 0xc0703a, 0x99522a, 0xf1e5da, 0xecaea5, 0x8a4a30],
   negro: [0xfdf8f4, 0x55505a, 0x3f3b44, 0xeee6e0, 0xe0a29b, 0x38333b],
   gris: [0xfcfaf8, 0xa3a3ac, 0x83838f, 0xeeeae6, 0xe6aca5, 0x62606b],
@@ -53,8 +53,8 @@ const ESPECIES = {
   esqueleto: { datos: datosEsqueleto, paletas: ESQUELETO, hueso: true, colorNariz: 0x2a2130, parpado: 0xfff6e4 },
   // Duerme panza arriba, con las patas abiertas
   pibble: { datos: datosPibble, paletas: PIBBLE, perro: true, panza: true, brillo: true, nariz: [0.088, 0.046, 0.056], colorNariz: 0x3a3036, tronco: [0.285, 0.30, 0.262], almohada: -0.62, distancia: 1.10, espalda: [0.27, -0.20, 0.84], lentes: { sale: 0.075, escala: 1.08 } },
-  cobayo: { datos: datosCobayo, paletas: COBAYO, cobayo: true, brillo: true, nariz: [0.062, 0.030, 0.036], colorNariz: 0xd4918c, cuello: [0, 0.52, 0.14], teclado: 0.74, baja: [-0.03, -0.045], incl: [0.10, 0.46], mira: 0.16, arco: 1.7, tronco: [0.36, 0.372, 0.345], sombra: [0.42, 0.80],
-    sentado: [0.085, 0.36, 0.20, -0.36], acostado: [0.10, 0.42, 0.21, -0.34], almohada: 0.52, espalda: [0.345, -0.16, 0.90], distancia: 1.0, probador: 1.22, paso: 0.5, ojo: [0.62, 0.08], lentes: { sale: 0.05, escala: 0.74 }, cabeza: { centro: [0, 0.645, 0.31], radios: [0.30, 0.27, 0.31] } },
+  cobayo: { datos: datosCobayo, paletas: COBAYO, cobayo: true, talla: 1, brillo: true, colorNariz: 0xd4918c, cuello: [0, 0.52, 0.14], teclado: 0.74, baja: [-0.03, -0.045], incl: [0.10, 0.46], mira: 0.16, arco: 1.7, tronco: [0.36, 0.372, 0.345], sombra: [0.42, 0.80],
+    sentado: [0.085, 0.36, 0.20, -0.36], acostado: [0.10, 0.42, 0.21, -0.34], almohada: 0.52, espalda: [0.345, -0.16, 0.90], distancia: 1.0, probador: 1.22, paso: 0.5, ojo: [0.62, 0.08], lentes: { sale: 0.095, escala: 0.76 }, cabeza: { centro: [0, 0.645, 0.31], radios: [0.30, 0.27, 0.31] } },
 };
 const NEGRO = 0x120d0c, V3 = THREE.Vector3, M4 = THREE.Matrix4;
 const mezcla = THREE.MathUtils.lerp, tramo = THREE.MathUtils.smoothstep, limitar = THREE.MathUtils.clamp;
@@ -119,14 +119,17 @@ export function crearModelo(especie = 'gato') {
   });
   { const g = new THREE.SphereGeometry(1, 24, 16), a = g.attributes.position; // triangulito redondeado
     for (let i = 0; i < a.count; i++) a.setX(i, a.getX(i) * (0.72 + 0.42 * a.getY(i)));
-    malla(cabeza, g.scale(...E.nariz), mat.nariz, ...A.nariz);
-    if (E.cobayo) for (const s of [-1, 1]) malla(cabeza, new THREE.SphereGeometry(1, 12, 8).scale(0.016, 0.0075, 0.008).rotateZ(s * 0.5), liso(0x7a4446), A.nariz[0] + s * 0.031, A.nariz[1] - 0.006, A.nariz[2] + 0.028);
+    if (!E.cobayo) malla(cabeza, g.scale(...E.nariz), mat.nariz, ...A.nariz);
+    if (E.cobayo) { // la nariz va pintada en la malla: aca solo los dos orificios inclinados y el surco hasta la boca
+      const osc = liso(0x6e3c40); A.orificios.forEach(([p, n], i) => malla(grupo(cabeza, vec(p), vec(n).add(new V3(0, 0, 0.8)).normalize()), new THREE.SphereGeometry(1, 14, 10).scale(0.023 * E.talla, 0.0085 * E.talla, 0.007).rotateZ((i ? -1 : 1) * 0.62), osc));
+      malla(cabeza, tubo(A.surco.map(vec), 0.0045 * E.talla), liso(0xb9807a));
+    }
     if (perro) malla(cabeza, new THREE.SphereGeometry(0.014, 12, 8).scale(1.5, 0.7, 0.5), mat.blanco, A.nariz[0] + 0.018, A.nariz[1] + 0.022, A.nariz[2] + 0.036); }
   const [ph, nh] = A.hocico.map(vec), boca = () => grupo(cabeza, ph.clone().addScaledVector(nh, 0.004), nh);
   const bocas = { normal: new THREE.Group(), feliz: boca(), triste: boca(), huh: boca(), enojo: boca(), come: boca() };
   cabeza.add(bocas.normal);
   for (const pts of A.boca) malla(bocas.normal, tubo(pts.map(vec), 0.0075), mat.linea);
-  if (E.cobayo) malla(bocas.normal, new THREE.SphereGeometry(1, 16, 10).scale(0.034, 0.015, 0.014), mat.nariz, ph.x, ph.y - 0.014, ph.z); // el labio de abajo
+  if (E.cobayo) malla(bocas.normal, new THREE.SphereGeometry(1, 16, 10).scale(0.030 * E.talla, 0.013 * E.talla, 0.014), mat.nariz, ph.x, ph.y - 0.012 * E.talla, ph.z); // el labio de abajo
   for (const s of [-1, 1]) malla(bocas.feliz, arco(0.034, 0.0075).rotateZ(Math.PI), mat.linea, s * 0.034, 0.014, 0.004);
   malla(bocas.feliz, new THREE.SphereGeometry(0.036, 16, 12).scale(0.95, 1.05, 0.35), mat.boca, 0, -0.026, -0.002);
   malla(bocas.feliz, perro ? new THREE.SphereGeometry(0.027, 14, 10).scale(1, 1.7, 0.45) : new THREE.SphereGeometry(0.022, 14, 10).scale(1, 0.8, 0.4), mat.lengua, 0, perro ? -0.066 : -0.04, perro ? 0.014 : 0.009);
@@ -136,7 +139,7 @@ export function crearModelo(especie = 'gato') {
   malla(bocas.enojo, new THREE.SphereGeometry(0.058, 18, 14).scale(1.1, 0.8, 0.35), mat.boca, 0, -0.03, -0.004);
   for (const s of [-1, 1]) malla(bocas.enojo, new THREE.ConeGeometry(0.012, 0.034, 8).rotateX(Math.PI), mat.blanco, s * 0.03, -0.012, 0.018);
   for (const pts of A.bigotes) { // finitos hacia la punta
-    const c = new THREE.CatmullRomCurve3(pts.map(vec)), g = new THREE.TubeGeometry(c, 12, E.cobayo ? 0.007 : 0.011, 6), a = g.attributes.position, q = new V3(), eje = new V3();
+    const c = new THREE.CatmullRomCurve3(pts.map(vec)), g = new THREE.TubeGeometry(c, 12, E.cobayo ? 0.006 : 0.011, 6), a = g.attributes.position, q = new V3(), eje = new V3();
     for (let i = 0; i < a.count; i++) { const u = Math.floor(i / 7) / 12; c.getPointAt(u, eje); q.fromBufferAttribute(a, i).sub(eje).multiplyScalar(1 - 0.85 * u).add(eje); a.setXYZ(i, q.x, q.y, q.z); }
     malla(cabeza, g, mat.bigote);
   }
