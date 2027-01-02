@@ -18,11 +18,11 @@ export function crearEscena(canvas, { inclinacion = INCLINACION, medio = [MITAD,
   sol.position.set(-3, 7, 5);
   escena.add(sol, new THREE.AmbientLight(0xffffff, 1.5));
   const hechos = {}, contorno = crearContorno(render), teclado = crearTeclado(), vestuario = crearVestuario();
-  let gato, grosor = 0, puestos = {}, medida = '';
+  let gato, grosor = 0, fino = 1, puestos = {}, medida = '';
   return {
     get gato() { return gato; },
     camara, teclado,
-    borde(px) { grosor = px; }, // 0: sin borde blanco
+    borde(px, normal = px) { grosor = px; fino = normal; }, // 0: sin borde blanco. normal: el de siempre, para saber que es demasiado fino (los bigotes)
     elegir(diseno) { // 'H': gatito, 'S': shiba, 'D': low-poly
       if (gato) escena.remove(gato.raiz);
       gato = hechos[diseno] ??= diseno === 'D' ? crearDiseno('D') : crearModelo(diseno === 'S' ? 'shiba' : 'gato');
@@ -36,6 +36,6 @@ export function crearEscena(canvas, { inclinacion = INCLINACION, medio = [MITAD,
       const nueva = [ancho, alto, devicePixelRatio].join(); if (nueva === medida) return; // cambiar el tamano borra el dibujo
       medida = nueva; render.setPixelRatio(devicePixelRatio); render.setSize(ancho, alto);
     },
-    dibujar() { render.render(escena, camara); if (grosor) contorno(grosor); },
+    dibujar() { render.render(escena, camara); if (grosor) contorno(grosor, fino); },
   };
 }

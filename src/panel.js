@@ -10,7 +10,6 @@ const TECLADOS = { ...Object.fromEntries(Object.entries(COLORES_TECLADO).map(([k
 const LLAVES = [
   ['escribir', 'Escribir con vos', 'Sólo reconoce el espacio. No guarda nada'],
   ['textos', 'Rayitas al hacer click'],
-  ['borde', 'Borde blanco'],
   ['esconder', 'Esconder en juegos'],
 ];
 const SONIDOS = [ // llave, nombre, detalle y el que se escucha de muestra al prenderlo
@@ -72,7 +71,7 @@ panel.alConfigurar((c, opciones, rangos) => {
   $('#fila-gato').hidden = c.diseno === 'S'; $('#fila-perro').hidden = c.diseno !== 'S';
   $('#pausar').textContent = c.pausado ? 'Reanudar' : 'Pausar'; $('.vista').classList.toggle('pausada', c.pausado);
   $('#nombre').textContent = opciones.diseno.find(([v]) => v === c.diseno)[1]; $('#estado').textContent = c.pausado ? 'En pausa' : 'Siguiendo tu mouse';
-  escena.elegir(c.diseno); escena.gato.pintar(c.diseno === 'S' ? c.colorPerro : c.color); escena.vestir(c.cosmeticos); escena.teclado.pintar(c.teclado); escena.borde(c.borde ? 5 : 0);
+  escena.elegir(c.diseno); escena.gato.pintar(c.diseno === 'S' ? c.colorPerro : c.color); escena.vestir(c.cosmeticos); escena.teclado.pintar(c.teclado); escena.borde(c.borde * 5, 5);
   if (animar) requestAnimationFrame(cuadro);
 });
 $('#vestidor').onclick = () => panel.vestidor();

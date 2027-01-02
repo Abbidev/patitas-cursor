@@ -4,9 +4,9 @@
 <title>Vestidor</title>
 <link rel="stylesheet" href="estilo.css">
 <style>
-  /* Las medidas del probador se repiten en vestidor.js, y las de la ventana en main.js */
-  #escenario { position: absolute; left: 0; top: 91px; width: 252px; height: 276px; }
-  #cartel { position: absolute; left: 254px; top: 10px; width: 331px; height: 355px; display: flex; flex-direction: column; }
+  /* El lugar y el tamaño del probador los pone vestidor.js, y las medidas de la ventana, main.js */
+  #escenario { position: absolute; }
+  #cartel { position: absolute; right: 10px; top: 10px; width: 331px; height: 355px; display: flex; flex-direction: column; }
   header { flex: none; display: flex; align-items: center; justify-content: space-between; padding: 10px 10px 2px 17px; -webkit-app-region: drag; }
   h1 { font-size: 18px; }
   header .cerrar { -webkit-app-region: no-drag; width: 32px; height: 32px; }
@@ -35,7 +35,7 @@
   footer { flex: none; height: 55px; padding: 0 17px 7px; display: flex; align-items: center; justify-content: space-between; }
   #aviso { font-weight: 600; }
   /* El cartel que senala la alfombra hasta que entra la mascota */
-  #dejalo { position: absolute; left: 41px; top: 190px; width: 170px; height: 68px; pointer-events: none; transform-origin: 50% 100%; animation: aparece .4s .5s cubic-bezier(.3, 1.6, .6, 1) backwards, salta 1.3s 1.1s ease-in-out infinite; }
+  #dejalo { position: absolute; width: 170px; height: 68px; pointer-events: none; transform-origin: 50% 100%; animation: aparece .4s .5s cubic-bezier(.3, 1.6, .6, 1) backwards, salta 1.3s 1.1s ease-in-out infinite; }
   #dejalo svg { position: absolute; inset: 0; overflow: visible; stroke-linejoin: round; }
   #dejalo span { position: absolute; left: 0; right: 0; top: 11px; text-align: center; font-size: 16px; font-weight: 600; white-space: nowrap; }
   @keyframes aparece { from { opacity: 0; transform: scale(.4); } }

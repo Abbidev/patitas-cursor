@@ -25,7 +25,7 @@ export function crearContorno(render) {
   });
   const plano = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material); plano.frustumCulled = false; escena.add(plano);
   const tam = new THREE.Vector2();
-  return function dibujar(grosor) { // grosor en pixeles de pantalla
+  return function dibujar(grosor, normal) { // en pixeles de pantalla
     render.getDrawingBufferSize(tam);
     if (!copia || copia.image.width !== tam.x || copia.image.height !== tam.y) {
       copia?.dispose(); copia = new THREE.FramebufferTexture(tam.x, tam.y);
@@ -33,7 +33,7 @@ export function crearContorno(render) {
     }
     render.copyFramebufferToTexture(copia);
     material.uniforms.radio.value.set(1 / tam.x, 1 / tam.y).multiplyScalar(grosor * render.getPixelRatio());
-    material.uniforms.fino.value.set(0, 0.24 * grosor * render.getPixelRatio() / tam.y);
+    material.uniforms.fino.value.set(0, 0.24 * normal * render.getPixelRatio() / tam.y);
     render.autoClear = false; render.render(escena, camara); render.autoClear = true;
   };
 }

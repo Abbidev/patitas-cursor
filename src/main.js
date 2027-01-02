@@ -14,10 +14,10 @@ const PUNTEROS = { redondo: 'Redondo', flecha: 'Flecha', no: 'Ninguno' };
 const COLORES_PUNTERO = { rosa: ['Rosa', '#ff5c8a'], rojo: ['Rojo', '#e5383b'], naranja: ['Naranja', '#f5852a'], amarillo: ['Amarillo', '#f2b705'], verde: ['Verde', '#3fa563'], celeste: ['Celeste', '#3fa7e0'], violeta: ['Violeta', '#8a5bd6'], negro: ['Negro', '#1d1a1c'] };
 const TECLADOS = { rosa: 'Rosa', rojo: 'Rojo', amarillo: 'Amarillo', verde: 'Verde', celeste: 'Celeste', gris: 'Gris claro', negro: 'Negro', rgb: 'RGB, cambia de colores' };
 const TEMAS = { sistema: 'Sistema', claro: 'Claro', oscuro: 'Oscuro' };
-const RANGOS = { tamano: [18, 60, 34, 1], tamanoPuntero: [0.4, 2, 1, 0.05], volumen: [0, 1, 0.5, 0.05] }; // minimo, maximo, normal y paso
+const RANGOS = { tamano: [18, 60, 34, 1], tamanoPuntero: [0.4, 2, 1, 0.05], borde: [0, 2.5, 1, 0.1], volumen: [0, 1, 0.5, 0.05] }; // minimo, maximo, normal y paso
 const CATALOGO = { cabeza: ['chef', 'dormir', 'corona', 'tiburon'], cara: ['anteojos', 'lentes3d'], mono: ['mono'], espalda: ['mochila', 'alitas'] }; // uno por lugar
 
-let config = { version: 2, diseno: 'H', color: 'naranja', colorPerro: 'rojo', tamano: 34, puntero: 'redondo', colorPuntero: 'rosa', tamanoPuntero: 0.75, cosmeticos: {}, borde: true, escribir: true, teclado: 'rosa', volumen: 0.5, sonidoClick: true, sonidoScroll: true, sonidoTeclas: true, sonidoOtros: true, textos: true, esconder: true, tema: 'sistema' };
+let config = { version: 2, diseno: 'H', color: 'naranja', colorPerro: 'rojo', tamano: 34, puntero: 'redondo', colorPuntero: 'rosa', tamanoPuntero: 0.75, cosmeticos: {}, borde: 1, escribir: true, teclado: 'rosa', volumen: 0.5, sonidoClick: true, sonidoScroll: true, sonidoTeclas: true, sonidoOtros: true, textos: true, esconder: true, tema: 'sistema' };
 let ventanas = [], oculta, listas = new Set(), pausado = false, enJuego = false, punteroReal = false, escuchar = () => true, tray, guardian, panel, vestidor, capturado = false, menuCorto;
 const quieto = () => pausado || enJuego; // no se dibuja ni se lee el mouse
 const rutaConfig = () => path.join(app.getPath('userData'), 'config.json');
@@ -34,6 +34,7 @@ function iniciar() {
     if (guardada.punto === false && !guardada.puntero) config.puntero = 'no'; // antes era solo mostrar u ocultar el punto
     if (guardada.sonido && guardada.volumen === undefined) config.volumen = { no: 0, medio: 0.7 }[guardada.sonido] ?? 0.5; // antes eran tres niveles
     delete config.sonido; delete config.punto; if (!PUNTEROS[config.puntero]) config.puntero = 'redondo'; if (!COLORES_PUNTERO[config.colorPuntero]) config.colorPuntero = 'rosa';
+    if (typeof config.borde === 'boolean') config.borde = config.borde ? 1 : 0; // antes era solo ponerlo o sacarlo
     for (const k in RANGOS) if (!enRango(k, config[k])) config[k] = RANGOS[k][2];
     config.cosmeticos = limpiar(config.cosmeticos); if (!TEMAS[config.tema]) config.tema = 'sistema'; if (!TECLADOS[config.teclado]) config.teclado = 'rosa'; if (!COLORES_PERRO[config.colorPerro]) config.colorPerro = 'rojo';
     config.version = 2;
@@ -141,6 +142,7 @@ function cambiar(clave, valor) {
   ventanas.forEach(enviar);
   if (clave === 'puntero' || (['tamanoPuntero', 'colorPuntero'].includes(clave) && punteroReal)) actualizarCursor();
   if (clave === 'tema') ponerTema();
+  if (clave === 'tamano' && vestidor && !vestidor.isDestroyed() && vestidor.isVisible()) ubicarVestidor(screen.getDisplayMatching(vestidor.getBounds()).workArea);
   if (clave === 'escribir') escuchar(!quieto(), !quieto() && valor);
   menu();
 }
@@ -163,7 +165,7 @@ function menu() {
 
 const lista = (mapa, conv = (x) => x) => Object.entries(mapa).map(([k, nombre]) => [conv(k), nombre]);
 const OPCIONES = { diseno: lista(DISENOS), color: lista(COLORES), colorPerro: Object.entries(COLORES_PERRO).map(([k, v]) => [k, ...v]), puntero: lista(PUNTEROS), colorPuntero: Object.entries(COLORES_PUNTERO).map(([k, v]) => [k, ...v]), tema: lista(TEMAS), teclado: lista(TECLADOS) };
-const LLAVES = ['borde', 'textos', 'escribir', 'sonidoClick', 'sonidoScroll', 'sonidoTeclas', 'sonidoOtros', 'esconder'];
+const LLAVES = ['textos', 'escribir', 'sonidoClick', 'sonidoScroll', 'sonidoTeclas', 'sonidoOtros', 'esconder'];
 const enviarPanel = () => panel.webContents.send('panel', { ...config, pausado }, OPCIONES, RANGOS);
 const enRango = (k, v) => typeof v === 'number' && v >= RANGOS[k][0] && v <= RANGOS[k][1];
 const limpiar = (c) => Object.fromEntries(Object.entries(c ?? {}).filter(([k, v]) => Object.hasOwn(CATALOGO, k) && CATALOGO[k].includes(v))); // respeta el orden: la animacion la da lo ultimo que se puso
@@ -193,10 +195,11 @@ const alternarPanel = () => { if (panel?.isVisible()) panel.hide(); else if (Dat
 
 // ---- Vestidor: mientras la mascota esta adentro, las otras ventanas dibujan solo el puntero
 const enviarVestidor = () => vestidor.webContents.send('vestidor', deMascota(), CATALOGO);
-const ANCHO_VESTIDOR = 595, ALTO_VESTIDOR = 375;
+const ALTO_VESTIDOR = 375, anchoVestidor = () => 341 + Math.max(184, Math.round(4 * config.tamano) + 2); // el cartel y, al lado, el probador a la medida de la mascota (vestidor.js)
+function ubicarVestidor(a) { const ancho = anchoVestidor(); vestidor.setBounds({ width: ancho, height: ALTO_VESTIDOR, x: a.x + a.width - ancho - 4, y: a.y + a.height - ALTO_VESTIDOR - 4 }); } // en la esquina, cerca del reloj
 async function crearVestidor() {
   vestidor = new BrowserWindow({
-    width: ANCHO_VESTIDOR, height: ALTO_VESTIDOR, show: false, frame: false, transparent: true, resizable: false, maximizable: false, fullscreenable: false, hasShadow: false,
+    width: anchoVestidor(), height: ALTO_VESTIDOR, show: false, frame: false, transparent: true, resizable: false, maximizable: false, fullscreenable: false, hasShadow: false,
     skipTaskbar: true, alwaysOnTop: true, title: 'Vestidor', icon: icono(),
     webPreferences: { preload: path.join(__dirname, 'vestidor-preload.js'), autoplayPolicy: 'no-user-gesture-required' },
   });
@@ -214,8 +217,7 @@ async function abrirVestidor() {
   if (quieto()) return;
   if (!vestidor || vestidor.isDestroyed()) await crearVestidor();
   panel?.hide(); if (vestidor.isVisible()) return vestidor.focus();
-  const a = screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).workArea;
-  vestidor.setBounds({ width: ANCHO_VESTIDOR, height: ALTO_VESTIDOR, x: a.x + a.width - ANCHO_VESTIDOR - 4, y: a.y + a.height - ALTO_VESTIDOR - 4 }); // en la esquina, cerca del reloj
+  ubicarVestidor(screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).workArea);
   enviarVestidor(); vestidor.show(); vestidor.focus(); vestidor.webContents.send('abrir');
 }
 function cerrarVestidor() { if (vestidor && !vestidor.isDestroyed() && vestidor.isVisible()) vestidor.hide(); }

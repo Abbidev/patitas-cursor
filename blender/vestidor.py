@@ -91,18 +91,9 @@ poner('ruedo', lamina(tela(.925, 1), PLIEGUES * 20 + 1, 3, .034), 0xffffff)
 
 # ---------- Cosmeticos
 # Gorro de chef
-# Banda con tablas y, arriba, globos de tela que se juntan en pliegues marcados
-tablas = lambda a: 1 + .022 * np.abs(cos(6 * a)) ** .5
-poner('chef', torno([(.0, .33), (.222, .33), (.230, .345), (.226, .44), (.232, .55), (.20, .58), (0, .58)], 120, tablas), lambda p: mez(hexa(0xd9d2e2), hexa(0xffffff), tr(np.abs(cos(6 * np.arctan2(p[:, 0], p[:, 2]))), .02, .30)))
-GLOBOS = [((.0, .76, -.02), (.33, .24, .32))] + [((.310 * sen(a) + .0, .715 + .04 * sen(2.3 * k), .300 * cos(a) - .02), (.230, .205, .225)) for k, a in enumerate(np.linspace(0, 2 * pi, 7)[:-1] + .35)] + [((-.11, .94, .03), (.23, .17, .21)), ((.14, .92, -.05), (.21, .17, .21))]
-def globos(p): return np.stack([elipse(p, c, r) for c, r in GLOBOS])
-def f_chef(p):
-    d = globos(p); r = d[0]
-    for k in d[1:]: r = unir(r, k, .035)
-    return -unir(-r, p[..., 1] - .565, .03)
-def tela_chef(p):
-    d = np.sort(globos(p), 0); pliegue = (1 - tr(d[1] - d[0], .004, .055)) * tr(p[:, 1], .55, .62); return mez(mez(hexa(0xffffff), hexa(0xcfc6dc), pliegue * .75), hexa(0xded6e6), (1 - tr(p[:, 1], .55, .68)) * .6)
-poner('chef', volumen(f_chef, (-.62, .50, -.62), (.62, 1.18, .62), .021), tela_chef)
+lob = lambda a: 1 + .065 * cos(7 * a)
+poner('chef', torno([(.0, .33), (.205, .33), (.212, .36), (.212, .54), (.20, .56), (0, .56)], 48), 0xfffdf8)
+poner('chef', torno([(.19, .535), (.26, .56), (.335, .63), (.36, .71), (.34, .79), (.27, .85), (.15, .88), (0, .885)], 84, lob), lambda p: mez(hexa(0xe9e2ee), hexa(0xffffff), tr(np.hypot(p[:, 0], p[:, 2]) / (1e-6 + .36), .1, .95) * .8 + .2 * tr(p[:, 1], .55, .8)))
 # Gorro de dormir
 GP = [(0, .34, -.02), (.0, .52, -.04), (.10, .70, -.06), (.30, .74, -.04), (.45, .60, .02), (.50, .44, .06)]
 def rayas(p):
