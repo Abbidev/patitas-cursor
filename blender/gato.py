@@ -20,7 +20,7 @@ P = {
   'P': dict(cab=(0, .40, .87), rc=(.505, .455, .445), cuerpo=[(-.36, .42, .285), (-.08, .405, .300), (.20, .43, .262)], xp=.165, pata=.112, fdel=.24, ftra=-.38, hombro=.35, muslo=(.20, .22, .21), cola=.058, lcola=.31, ojo=.084, oreja=1.0),
   # C: el cobayo. Cuerpo de barril, gordito, sin cuello ni cola; cabeza en cuña, con la frente y la nariz en una sola linea, y cachetes que se funden con los hombros
   # k: tamaño de la cabeza. cadera: centro y radios
-  'C': dict(cab=(0, .481, .625), rc=(.363, .44, .33), k=1.10, cadera=((0, -.34, .425), (.450, .42, .415)), cuerpo=[(-.36, .435, .400), (-.08, .445, .400), (.14, .45, .380)], xp=.175, pata=.070, fdel=.30, ftra=-.36, hombro=.36, muslo=(.20, .19, .16), cola=.05, lcola=.3, ojo=.060, oreja=1.0),
+  'C': dict(cab=(0, .481, .625), rc=(.363, .44, .33), k=1.10, cadera=((0, -.34, .425), (.450, .42, .415)), cuerpo=[(-.36, .435, .400), (-.08, .445, .400), (.14, .45, .380)], xp=.175, pata=.070, fdel=.30, ftra=-.36, hombro=.36, muslo=(.20, .19, .16), cola=.05, lcola=.3, ojo=.074, oreja=1.0),
 }[VAR]
 PERRO, HUESOS, PIBBLE, COBAYO = (VAR == v for v in 'SEPC')
 C, RC = np.array(P['cab']), np.array(P['rc'])
