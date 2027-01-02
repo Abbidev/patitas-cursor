@@ -60,7 +60,7 @@ const esperar = (s) => new Promise((r) => setTimeout(r, s * 1000));
 
 vestidor.alConfigurar((c, catalogo) => {
   const primera = !cfg; cfg = c; if (primera) armar(catalogo);
-  $('#dejalo span').textContent = c.diseno === 'S' ? 'Dejá el perro acá' : 'Dejá el gato acá';
+  $('#dejalo span').textContent = `Dejá el ${{ S: 'perro', P: 'perro', C: 'cobayo' }[c.diseno] ?? 'gato'} acá`;
   escena.borde(c.borde * U * ESCALA * 0.06, U * ESCALA * 0.06);
   sonidos.configurar(c); escena.elegir(c.diseno); escena.gato.pintar(c.color);
   if (!cambiando) { puesto = { ...c.cosmeticos }; escena.vestir(puesto); }
@@ -198,12 +198,12 @@ function cuadro(ms) {
   const { gato } = escena; entra = adentro ? Math.min(1, entra + dt / 0.45) : 0;
   gato.raiz.visible = adentro && entra > 0.12 && cierre < 1; // cerrada no se ve, ni por arriba
   if (gato.raiz.visible) {
-    const lado = puntero ? limitar((puntero.x - CX) / 310, -1, 1) : 0, frente = 0.10 + (arrastre ? 0 : lado * 0.20 * (1 - hace)) + giro, r = frente + espaldas * (2.6 - frente + VUELTA * Math.round((frente - 2.6) / VUELTA)), u = t - contento, salto = u > 0 && u < 0.5 ? Math.sin(u / 0.5 * Math.PI) : 0;
+    const lado = puntero ? limitar((puntero.x - CX) / 310, -1, 1) : 0, frente = 0.10 + (arrastre ? 0 : lado * 0.20 * (1 - hace)) + giro + (gato.panza && especialidad === 'dormir' ? 1.05 * hace : 0), r = frente + espaldas * (2.6 - frente + VUELTA * Math.round((frente - 2.6) / VUELTA)), u = t - contento, salto = u > 0 && u < 0.5 ? Math.sin(u / 0.5 * Math.PI) : 0;
     gato.raiz.rotation.y = r;
     gato.posar({ t, faseCola: t * 2.4, marcha: pasos.paso({ x: 0, z: 0 }, r, gato.reposo, 0, dt), mirar: lado * 0.3 * (1 - hace), alza: 0.4, giro: limitar((metaGiro - giro) * 0.8, -1, 1), feliz: u < 1.3 && !come ? 1 : 0, parpadeo: especialidad === 'chef' ? hace > 0.5 : u > 1.3 && t % 3.7 < 0.13,
       sentar: hace, dormir: especialidad === 'dormir' ? hace : 0, teclear: especialidad === 'dormir' ? 0 : hace, teclas: aplasta, manos: come?.manos, gesto: come?.gesto, pesoGesto: come ? 1 : 0, objetivo: { x: Math.sin(r) * 0.66, z: Math.cos(r) * 0.66 } });
     gato.raiz.position.set(0, 0.02 + (0.25 * salto + 0.9 * (1 - tramo(entra, 0.1, 0.8))) * ESCALA, -0.05);
-    const e = rebote(limitar((entra - 0.1) / 0.9, 0, 1)); gato.raiz.scale.set(2 - e, e, 2 - e).multiplyScalar(ESCALA); // entra con gorro y todo
+    const e = rebote(limitar((entra - 0.1) / 0.9, 0, 1)); gato.raiz.scale.set(2 - e, e, 2 - e).multiplyScalar(ESCALA * (gato.probador ?? 1)); // entra con gorro y todo
   }
   escena.teclado.paso(dt, 0);
   for (const n of nubes) {

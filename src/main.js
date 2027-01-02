@@ -10,8 +10,10 @@ const ATAJO = 'Control+Alt+G';
 const COLORES = { naranja: 'Naranja', gris: 'Gris', negro: 'Negro', atigrado: 'Atigrado', blanco: 'Blanco' };
 const COLORES_PERRO = { rojo: ['Rojo', '#e5924c'], negro: ['Negro fuego', '#4b454b'], sesamo: ['Sésamo', '#b98a60'], crema: ['Crema', '#f8e6ca'] };
 const COLORES_HUESO = { hueso: ['Hueso', '#eee2cb'], menta: ['Menta', '#b4e4cb'], lila: ['Lila', '#cdb8f0'], rosa: ['Rosa', '#f4bccb'] };
-const DISENOS = { H: 'Gatito', S: 'Shiba', E: 'Esqueleto', D: 'Low-poly' };
-const COLOR_DE = { H: 'color', S: 'colorPerro', E: 'colorHueso', D: 'color' }; // cada especie recuerda su color
+const COLORES_PIBBLE = { gris: ['Gris azulado', '#a4a6b1'], crema: ['Crema', '#ecdccc'], blanco: ['Blanco rosado', '#fbe9e4'], marron: ['Marrón', '#a8765a'], negro: ['Negro', '#56525c'] };
+const COLORES_COBAYO = { canela: ['Canela', '#dcb17c'], rojizo: ['Rojizo', '#c0703a'], negro: ['Negro', '#55505a'], gris: ['Gris', '#a3a3ac'], choco: ['Chocolate', '#80573f'] };
+const DISENOS = { H: 'Gatito', S: 'Shiba', E: 'Esqueleto', P: 'Pibble', C: 'Cobayo', D: 'Low-poly' };
+const COLOR_DE = { H: 'color', S: 'colorPerro', E: 'colorHueso', P: 'colorPibble', C: 'colorCobayo', D: 'color' }; // cada especie recuerda su color
 const PUNTEROS = { redondo: 'Redondo', flecha: 'Flecha', no: 'Ninguno' };
 const COLORES_PUNTERO = { rosa: ['Rosa', '#ff5c8a'], rojo: ['Rojo', '#e5383b'], naranja: ['Naranja', '#f5852a'], amarillo: ['Amarillo', '#f2b705'], verde: ['Verde', '#3fa563'], celeste: ['Celeste', '#3fa7e0'], violeta: ['Violeta', '#8a5bd6'], negro: ['Negro', '#1d1a1c'] };
 const TECLADOS = { rosa: 'Rosa', rojo: 'Rojo', amarillo: 'Amarillo', verde: 'Verde', celeste: 'Celeste', gris: 'Gris', negro: 'Negro', rgb: 'RGB' };
@@ -19,7 +21,7 @@ const TEMAS = { sistema: 'Sistema', claro: 'Claro', oscuro: 'Oscuro' };
 const RANGOS = { tamano: [18, 60, 34, 1], tamanoPuntero: [0.4, 2, 1, 0.05], borde: [0, 2.5, 1, 0.1], volumen: [0, 1, 0.5, 0.05] }; // minimo, maximo, normal y paso
 const CATALOGO = { cabeza: ['chef', 'dormir', 'tiburon'], cara: ['anteojos', 'lentes3d'], mono: ['mono', 'mono-rojo', 'mono-amarillo', 'mono-celeste', 'mono-lila', 'mono-negro'], espalda: ['mochila', 'alitas'] }; // uno por lugar
 
-let config = { version: 2, diseno: 'H', color: 'naranja', colorPerro: 'rojo', colorHueso: 'hueso', tamano: 34, puntero: 'redondo', colorPuntero: 'rosa', tamanoPuntero: 0.75, cosmeticos: {}, borde: 1, escribir: true, teclado: 'rosa', volumen: 0.5, sonidoClick: true, sonidoScroll: true, sonidoTeclas: true, sonidoOtros: true, textos: true, esconder: true, tema: 'sistema' };
+let config = { version: 2, diseno: 'H', color: 'naranja', colorPerro: 'rojo', colorHueso: 'hueso', colorPibble: 'gris', colorCobayo: 'canela', tamano: 34, puntero: 'redondo', colorPuntero: 'rosa', tamanoPuntero: 0.75, cosmeticos: {}, borde: 1, escribir: true, teclado: 'rosa', volumen: 0.5, sonidoClick: true, sonidoScroll: true, sonidoTeclas: true, sonidoOtros: true, textos: true, esconder: true, tema: 'sistema' };
 let ventanas = [], oculta, listas = new Set(), pausado = false, enJuego = false, punteroReal = false, escuchar = () => true, tray, guardian, panel, vestidor, capturado = false, menuCorto;
 const quieto = () => pausado || enJuego; // no se dibuja ni se lee el mouse
 const rutaConfig = () => path.join(app.getPath('userData'), 'config.json');
@@ -38,7 +40,7 @@ function iniciar() {
     delete config.sonido; delete config.punto; if (!PUNTEROS[config.puntero]) config.puntero = 'redondo'; if (!COLORES_PUNTERO[config.colorPuntero]) config.colorPuntero = 'rosa';
     if (typeof config.borde === 'boolean') config.borde = config.borde ? 1 : 0; // antes era solo ponerlo o sacarlo
     for (const k in RANGOS) if (!enRango(k, config[k])) config[k] = RANGOS[k][2];
-    config.cosmeticos = limpiar(config.cosmeticos); if (!TEMAS[config.tema]) config.tema = 'sistema'; if (!TECLADOS[config.teclado]) config.teclado = 'rosa'; if (!COLORES_PERRO[config.colorPerro]) config.colorPerro = 'rojo'; if (!COLORES_HUESO[config.colorHueso]) config.colorHueso = 'hueso';
+    config.cosmeticos = limpiar(config.cosmeticos); if (!TEMAS[config.tema]) config.tema = 'sistema'; if (!TECLADOS[config.teclado]) config.teclado = 'rosa'; if (!COLORES_PERRO[config.colorPerro]) config.colorPerro = 'rojo'; if (!COLORES_HUESO[config.colorHueso]) config.colorHueso = 'hueso'; if (!COLORES_PIBBLE[config.colorPibble]) config.colorPibble = 'gris'; if (!COLORES_COBAYO[config.colorCobayo]) config.colorCobayo = 'canela';
     config.version = 2;
   } catch {}
   ponerTema();
@@ -166,7 +168,7 @@ function menu() {
 }
 
 const lista = (mapa, conv = (x) => x) => Object.entries(mapa).map(([k, nombre]) => [conv(k), nombre]);
-const OPCIONES = { diseno: lista(DISENOS), color: lista(COLORES), colorPerro: Object.entries(COLORES_PERRO).map(([k, v]) => [k, ...v]), colorHueso: Object.entries(COLORES_HUESO).map(([k, v]) => [k, ...v]), puntero: lista(PUNTEROS), colorPuntero: Object.entries(COLORES_PUNTERO).map(([k, v]) => [k, ...v]), tema: lista(TEMAS), teclado: lista(TECLADOS) };
+const OPCIONES = { diseno: lista(DISENOS), color: lista(COLORES), colorPerro: Object.entries(COLORES_PERRO).map(([k, v]) => [k, ...v]), colorHueso: Object.entries(COLORES_HUESO).map(([k, v]) => [k, ...v]), colorPibble: Object.entries(COLORES_PIBBLE).map(([k, v]) => [k, ...v]), colorCobayo: Object.entries(COLORES_COBAYO).map(([k, v]) => [k, ...v]), puntero: lista(PUNTEROS), colorPuntero: Object.entries(COLORES_PUNTERO).map(([k, v]) => [k, ...v]), tema: lista(TEMAS), teclado: lista(TECLADOS) };
 const LLAVES = ['textos', 'escribir', 'sonidoClick', 'sonidoScroll', 'sonidoTeclas', 'sonidoOtros', 'esconder'];
 const enviarPanel = () => panel.webContents.send('panel', { ...config, pausado }, OPCIONES, RANGOS, COLOR_DE);
 const enRango = (k, v) => typeof v === 'number' && v >= RANGOS[k][0] && v <= RANGOS[k][1];

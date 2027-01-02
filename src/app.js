@@ -16,6 +16,7 @@ let detectarMareo = crearMareo();
 
 const SENTARSE = 0.7, DORMIRSE = 8; // segundos sin mover el mouse
 const DE_ESPALDAS = 1.95;           // radianes: unos 110 grados desde el frente
+const DE_COSTADO = 1.0;             // el pibble duerme panza arriba, y de costado la panza no se ve
 const UMBRAL_ARRASTRE = 6;          // px con el boton apretado
 const MAREO = 3;                    // segundos
 let cfg = null, unidad = 34, lado = 0, listo = false, estado = {};
@@ -167,9 +168,9 @@ function cuadro(ms) {
   pesoGesto = suave(pesoGesto, quiere ? 1 : 0, 20, dt);
   const { gato } = escena;
   // Al escribir, amasar o comer se queda como estaba. Solo si esta muy de espaldas se da vuelta, porque no se veria nada
-  const ocupado = Math.max(teclear, amasar, comer), mira = Math.atan2(Math.sin(m.rumbo), Math.cos(m.rumbo)); // mira: 0 de frente, PI de espaldas
-  if (!ocupado) deFrente = null; else deFrente ??= Math.abs(mira) > DE_ESPALDAS;
-  gato.raiz.rotation.y = m.rumbo + (deFrente ? (Math.sign(mira) * 0.35 - mira) * ocupado : 0);
+  const ocupado = Math.max(teclear, amasar, comer), panza = gato.panza ? dormir : 0, gira = Math.max(ocupado, panza), mira = Math.atan2(Math.sin(m.rumbo), Math.cos(m.rumbo)); // mira: 0 de frente, PI de espaldas
+  if (gira < 0.005) deFrente = null; else deFrente ??= Math.abs(mira) > (ocupado ? DE_ESPALDAS : DE_COSTADO);
+  gato.raiz.rotation.y = m.rumbo + (deFrente ? (Math.sign(mira) * 0.35 - mira) * gira : 0);
   const compas = Math.sin(t * 5.2), aplasta = [Math.max(0, compas), Math.max(0, -compas)];
   const toques = escena.teclado.paso(dt, teclear), teclas = amasar > teclear ? aplasta : toques;
   const pochoclos = escena.accesorios(dt, { amasar, dormir, comer, aplasta });

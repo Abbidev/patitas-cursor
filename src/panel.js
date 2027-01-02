@@ -84,7 +84,7 @@ panel.alConfigurar((c, opciones, rangos, colores) => { // colores: en que clave 
   for (const i of todos('[data-llave]')) { i.checked = c[i.dataset.llave]; if (i.dataset.muestra) i.disabled = !c.volumen || (i.dataset.llave === 'sonidoTeclas' && !c.escribir); }
   for (const i of todos('[data-rango]')) { i.value = c[i.dataset.rango]; medidor(i); }
   // Lo que no hace nada con lo elegido, no se muestra
-  for (const [fila, clave] of [['#fila-gato', 'color'], ['#fila-perro', 'colorPerro'], ['#fila-hueso', 'colorHueso']]) $(fila).hidden = colorDe[c.diseno] !== clave;
+  for (const [fila, clave] of [['#fila-gato', 'color'], ['#fila-perro', 'colorPerro'], ['#fila-hueso', 'colorHueso'], ['#fila-pibble', 'colorPibble'], ['#fila-cobayo', 'colorCobayo']]) $(fila).hidden = colorDe[c.diseno] !== clave;
   $('#fila-puntero').hidden = $('#fila-tamano-puntero').hidden = c.puntero === 'no';
   $('.teclados').hidden = !c.escribir; $('#sin-teclado').hidden = c.escribir;
   dibujarPunteros(opciones.colorPuntero.find(([v]) => v === c.colorPuntero)[2]);
@@ -107,7 +107,7 @@ function retratar() { // las tarjetas usan la misma escena: se dibuja cada masco
     const d = b.valor, k = b.querySelector('canvas'), g = k.getContext('2d'), lienzo = $('header canvas'), e = lienzo.width / 300, ancho = 128, alto = ancho * k.height / k.width;
     escena.elegir(d); escena.gato.pintar(cfg[colorDe[d]]); escena.vestir({}); escena.borde(5); escena.teclado.paso(0.016, 0); escena.accesorios(0.016, {});
     escena.gato.raiz.rotation.y = R; escena.gato.posar({ t: 1, sentar: 1, marcha: crearPasos().paso({ x: 0, z: 0 }, R, escena.gato.reposo, 1, 0.016), objetivo: frente });
-    escena.dibujar(); g.clearRect(0, 0, k.width, k.height); g.drawImage(lienzo, (150 - ancho / 2) * e, (124 - alto / 2) * e, ancho * e, alto * e, 0, 0, k.width, k.height);
+    escena.dibujar(); g.clearRect(0, 0, k.width, k.height); g.drawImage(lienzo, (150 - ancho / 2) * e, ((escena.gato.probador > 1 ? 133 : 124) - alto / 2) * e, ancho * e, alto * e, 0, 0, k.width, k.height);
     fotos[d] = cfg[colorDe[d]];
   }
   mostrar();

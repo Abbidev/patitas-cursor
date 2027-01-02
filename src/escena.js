@@ -23,9 +23,9 @@ export function crearEscena(canvas, { inclinacion = INCLINACION, medio = [MITAD,
     get gato() { return gato; },
     camara, teclado,
     borde(px, normal = px) { grosor = px; fino = normal; }, // 0: sin borde blanco. normal: el de siempre, para saber que es demasiado fino (los bigotes)
-    elegir(diseno) { // 'H': gatito, 'S': shiba, 'E': esqueleto, 'D': low-poly
+    elegir(diseno) { // 'H': gatito, 'S': shiba, 'E': esqueleto, 'P': pibble, 'C': cobayo, 'D': low-poly
       if (gato) escena.remove(gato.raiz);
-      gato = hechos[diseno] ??= diseno === 'D' ? crearDiseno('D') : crearModelo({ S: 'shiba', E: 'esqueleto' }[diseno] ?? 'gato');
+      gato = hechos[diseno] ??= diseno === 'D' ? crearDiseno('D') : crearModelo({ S: 'shiba', E: 'esqueleto', P: 'pibble', C: 'cobayo' }[diseno] ?? 'gato');
       escena.add(gato.raiz); gato.raiz.add(teclado.grupo); teclado.grupo.position.set(0, 0, gato.teclado);
       vestuario.poner(gato, puestos);
     },

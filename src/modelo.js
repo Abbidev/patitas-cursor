@@ -1,14 +1,29 @@
-// El gatito, el shiba y el gatito esqueleto, modelados en Blender (blender/gato.py). Una sola malla con esqueleto; las poses se calculan aca.
+// Todas las mascotas menos la low-poly, modeladas en Blender (blender/gato.py). Una sola malla con esqueleto; las poses se calculan aca.
 // Misma interfaz que los otros disenos: { raiz, pintar(color), posar(pose), reposo, distancia }. Mira hacia +Z, apoya en y=0.
 import * as THREE from 'three';
 import datosGato from './modelo-datos.js';
 import datosShiba from './shiba-datos.js';
 import datosEsqueleto from './esqueleto-datos.js';
+import datosPibble from './pibble-datos.js';
+import datosCobayo from './cobayo-datos.js';
 import { IMPACTO, DURACION_GOLPE } from './tiempos.js';
 import { ALTO_TECLADO, AL_ESPACIO } from './teclado.js';
 
-const TECLADO = 0.66; // a que distancia del centro queda el teclado
-
+const PIBBLE = { // pelo, lomo, hocico y contorno de los ojos, pecho, adentro de las orejas, panza y patitas
+  gris: [0xa4a6b1, 0x7d808c, 0x565662, 0xf1ece9, 0xd9a29c, 0xe6b3ab],
+  crema: [0xecdccc, 0xd8c1b0, 0x75605c, 0xfaf1e7, 0xdca79f, 0xecb5ae],
+  blanco: [0xfbf1ec, 0xf4ded8, 0xc9a09b, 0xfffaf7, 0xe8a9a4, 0xf2b9b4],
+  marron: [0xa8765a, 0x875a44, 0x5b3d33, 0xf7ebe0, 0xd69a8e, 0xe3aca0],
+  negro: [0x56525c, 0x423f49, 0x2f2c34, 0xf1e9e4, 0xc78f8c, 0xd6a09b],
+};
+const COBAYO = { // blanco, mancha, mancha mas oscura, blanco crema, piel rosada, orejas
+  canela: [0xfdf7f0, 0xdcb17c, 0xc18d57, 0xf1e5d8, 0xe6a89f, 0x5f4843],
+  rojizo: [0xfdf7f2, 0xc0703a, 0x99522a, 0xf1e5da, 0xecaea5, 0x8a4a30],
+  negro: [0xfdf8f4, 0x55505a, 0x3f3b44, 0xeee6e0, 0xe0a29b, 0x38333b],
+  gris: [0xfcfaf8, 0xa3a3ac, 0x83838f, 0xeeeae6, 0xe6aca5, 0x62606b],
+  choco: [0xfdf6ee, 0x80573f, 0x62402f, 0xf0e3d6, 0xdfa197, 0x4a322a],
+};
+const LINEA = 0x2a1815;
 const SHIBA = { // pelo, lomo, fuego (el borde entre el pelo y la crema), crema, adentro de las orejas, su sombra
   rojo: [0xe5924c, 0xc77233, 0xf0b878, 0xfff6ea, 0xf6dcc4, 0xd9a083],
   negro: [0x4b454b, 0x35303a, 0xcb8c55, 0xfdf3e6, 0xe9c9b0, 0xb98a74],
@@ -28,15 +43,28 @@ const PALETAS = { // pelo, lomo (mas oscuro), raya, crema, rosa de las orejas, s
   atigrado: [0xc8ab88, 0xa88863, 0x6d5340, 0xfff6ea, 0xeda39b, 0xcf7d74],
   blanco: [0xfdf6ec, 0xf4e4d0, 0xe0bd97, 0xffffff, 0xf2aca4, 0xdf8c86],
 };
-const NEGRO = 0x120d0c, LINEA = 0x2a1815, V3 = THREE.Vector3, M4 = THREE.Matrix4;
+// Lo que cambia de un cuerpo a otro. El gatito es la medida de todos
+const CUERPO = { cuello: [0, 0.62, 0.26], teclado: 0.66, baja: [-0.115, -0.165], incl: [0.50, 0.50], mira: 0.36, arco: 3.1, tronco: [0.25, 0.25, 0.235], sombra: [0.36, 0.62],
+  sentado: [0.12, 0.17, 0.25, -0.17], acostado: [0.17, 0.42, 0.24, -0.14], // adelante: x, z. atras: x, z
+  nariz: [0.040, 0.024, 0.022], colorNariz: 0xe98784, parpado: LINEA, almohada: 0.40, espalda: [0.225, -0.20, 0.80], distancia: 1.0, probador: 1, paso: 0.7, ojo: [0.36, -0.1] };
+const ESPECIES = {
+  gato: { datos: datosGato, paletas: PALETAS },
+  shiba: { datos: datosShiba, paletas: SHIBA, perro: true, nariz: [0.072, 0.046, 0.046], colorNariz: 0x17100e, distancia: 1.10 },
+  esqueleto: { datos: datosEsqueleto, paletas: ESQUELETO, hueso: true, colorNariz: 0x2a2130, parpado: 0xfff6e4 },
+  // Duerme panza arriba, con las patas abiertas
+  pibble: { datos: datosPibble, paletas: PIBBLE, perro: true, panza: true, brillo: true, nariz: [0.088, 0.046, 0.056], colorNariz: 0x3a3036, tronco: [0.285, 0.30, 0.262], almohada: -0.62, distancia: 1.10, espalda: [0.27, -0.20, 0.84], lentes: { sale: 0.075, escala: 1.08 } },
+  cobayo: { datos: datosCobayo, paletas: COBAYO, cobayo: true, brillo: true, nariz: [0.062, 0.030, 0.036], colorNariz: 0xd4918c, cuello: [0, 0.52, 0.14], teclado: 0.74, baja: [-0.03, -0.045], incl: [0.10, 0.46], mira: 0.16, arco: 1.7, tronco: [0.36, 0.372, 0.345], sombra: [0.42, 0.80],
+    sentado: [0.085, 0.36, 0.20, -0.36], acostado: [0.10, 0.42, 0.21, -0.34], almohada: 0.52, espalda: [0.345, -0.16, 0.90], distancia: 1.0, probador: 1.22, paso: 0.5, ojo: [0.62, 0.08], lentes: { sale: 0.05, escala: 0.74 }, cabeza: { centro: [0, 0.645, 0.31], radios: [0.30, 0.27, 0.31] } },
+};
+const NEGRO = 0x120d0c, V3 = THREE.Vector3, M4 = THREE.Matrix4;
 const mezcla = THREE.MathUtils.lerp, tramo = THREE.MathUtils.smoothstep, limitar = THREE.MathUtils.clamp;
 const leer = (s, Tipo) => new Tipo(Uint8Array.from(atob(s), (c) => c.charCodeAt(0)).buffer);
 const vec = (a) => new V3(...a);
 
 export function crearModelo(especie = 'gato') {
-  const perro = especie === 'shiba', hueso = especie === 'esqueleto', datos = perro ? datosShiba : hueso ? datosEsqueleto : datosGato, paletas = perro ? SHIBA : hueso ? ESQUELETO : PALETAS;
+  const E = { ...CUERPO, ...ESPECIES[especie] }, { datos, paletas, perro, hueso } = E;
   const raiz = new THREE.Group(), cuerpo = new THREE.Group();
-  const sombra = new THREE.Mesh(new THREE.CircleGeometry(1, 32).rotateX(-Math.PI / 2).scale(0.36, 1, 0.62),
+  const sombra = new THREE.Mesh(new THREE.CircleGeometry(1, 32).rotateX(-Math.PI / 2).scale(E.sombra[0], 1, E.sombra[1]),
     new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: 0.16, depthWrite: false }));
   sombra.position.set(0, 0.005, -0.02);
   raiz.add(sombra, cuerpo);
@@ -74,7 +102,7 @@ export function crearModelo(especie = 'gato') {
   // ---- Cara: cuelga del hueso de la cabeza
   const cabeza = new THREE.Group(), espalda = new THREE.Group(); cabeza.matrixAutoUpdate = espalda.matrixAutoUpdate = false; cuerpo.add(cabeza, espalda);
   const liso = (color) => new THREE.MeshBasicMaterial({ color });
-  const mat = { linea: liso(LINEA), ojo: liso(0x17100e), nariz: liso(perro ? 0x17100e : hueso ? 0x2a2130 : 0xe98784), parpado: liso(hueso ? 0xfff6e4 : LINEA), bigote: liso(0xfffaf2), blanco: liso(0xffffff), boca: liso(0x9c4038), lengua: liso(0xf39a8c), gota: liso(0x7cc8ee), estrella: liso(0xffd83d) };
+  const mat = { linea: liso(LINEA), ojo: liso(0x17100e), nariz: liso(E.colorNariz), parpado: liso(E.parpado), bigote: liso(0xfffaf2), blanco: liso(0xffffff), boca: liso(0x9c4038), lengua: liso(0xf39a8c), gota: liso(0x7cc8ee), estrella: liso(0xffd83d) };
   const malla = (padre, g, m, x = 0, y = 0, z = 0) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); padre.add(o); return o; };
   const grupo = (padre, p, n) => { const g = new THREE.Group(); g.position.copy(p); if (n) g.quaternion.setFromUnitVectors(new V3(0, 0, 1), n); padre.add(g); return g; };
   const tubo = (pts, r) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, r, 7);
@@ -82,20 +110,23 @@ export function crearModelo(especie = 'gato') {
   const A = datos.anclas, ro = A.ojo, ojos = [], cerrados = [], espirales = [], cejas = [];
   A.ojos.forEach(([p, n], i) => {
     const s = i ? -1 : 1, P = vec(p), n3 = vec(n).add(new V3(0, 0, 0.6)).normalize(), en = (fuera) => grupo(cabeza, P.clone().addScaledVector(n3, fuera), n3);
-    const o = en(-0.1 * ro); malla(o, new THREE.SphereGeometry(ro, 32, 20).scale(0.95, 1.08, 0.36), mat.ojo); ojos.push(o);
+    const o = en(E.ojo[1] * ro); malla(o, new THREE.SphereGeometry(ro, 32, 20).scale(0.95, 1.08, E.ojo[0]), mat.ojo); ojos.push(o);
+    if (E.brillo) malla(o, new THREE.SphereGeometry(ro * 0.2, 12, 8).scale(1, 1.1, 0.5), mat.blanco, ro * 0.24, ro * 0.42, ro * E.ojo[0] * 0.86);
     const c = en(hueso ? 0.035 : 0.008); malla(c, arco(ro * 1.05, 0.013, 2.4).rotateZ(Math.PI + 0.37).scale(1, 0.6, 1), mat.parpado, 0, ro * 0.25); cerrados.push(c);
-    const e = en(0.01), re = 0.115; malla(e, new THREE.SphereGeometry(re, 20, 14).scale(1, 1, 0.2), mat.blanco);
+    const e = en(0.01), re = Math.min(0.115, ro * 1.5); malla(e, new THREE.SphereGeometry(re, 20, 14).scale(1, 1, 0.2), mat.blanco);
     e.espiral = malla(e, tubo(Array.from({ length: 32 }, (_, k) => new V3(Math.cos(k * 0.4) * k / 32 * re * 0.92, Math.sin(k * 0.4) * k / 32 * re * 0.92, 0)), re * 0.09), mat.ojo, 0, 0, re * 0.2); espirales.push(e);
     const j = en(0.03); malla(j, new THREE.CapsuleGeometry(0.014, ro * 1.7, 4, 8).rotateZ(Math.PI / 2 + s * 0.42), mat.linea, -s * ro * 0.1, ro * 1.35); cejas.push(j);
   });
   { const g = new THREE.SphereGeometry(1, 24, 16), a = g.attributes.position; // triangulito redondeado
     for (let i = 0; i < a.count; i++) a.setX(i, a.getX(i) * (0.72 + 0.42 * a.getY(i)));
-    malla(cabeza, perro ? g.scale(0.072, 0.046, 0.046) : g.scale(0.040, 0.024, 0.022), mat.nariz, ...A.nariz);
+    malla(cabeza, g.scale(...E.nariz), mat.nariz, ...A.nariz);
+    if (E.cobayo) for (const s of [-1, 1]) malla(cabeza, new THREE.SphereGeometry(1, 12, 8).scale(0.016, 0.0075, 0.008).rotateZ(s * 0.5), liso(0x7a4446), A.nariz[0] + s * 0.031, A.nariz[1] - 0.006, A.nariz[2] + 0.028);
     if (perro) malla(cabeza, new THREE.SphereGeometry(0.014, 12, 8).scale(1.5, 0.7, 0.5), mat.blanco, A.nariz[0] + 0.018, A.nariz[1] + 0.022, A.nariz[2] + 0.036); }
   const [ph, nh] = A.hocico.map(vec), boca = () => grupo(cabeza, ph.clone().addScaledVector(nh, 0.004), nh);
   const bocas = { normal: new THREE.Group(), feliz: boca(), triste: boca(), huh: boca(), enojo: boca(), come: boca() };
   cabeza.add(bocas.normal);
   for (const pts of A.boca) malla(bocas.normal, tubo(pts.map(vec), 0.0075), mat.linea);
+  if (E.cobayo) malla(bocas.normal, new THREE.SphereGeometry(1, 16, 10).scale(0.034, 0.015, 0.014), mat.nariz, ph.x, ph.y - 0.014, ph.z); // el labio de abajo
   for (const s of [-1, 1]) malla(bocas.feliz, arco(0.034, 0.0075).rotateZ(Math.PI), mat.linea, s * 0.034, 0.014, 0.004);
   malla(bocas.feliz, new THREE.SphereGeometry(0.036, 16, 12).scale(0.95, 1.05, 0.35), mat.boca, 0, -0.026, -0.002);
   malla(bocas.feliz, perro ? new THREE.SphereGeometry(0.027, 14, 10).scale(1, 1.7, 0.45) : new THREE.SphereGeometry(0.022, 14, 10).scale(1, 0.8, 0.4), mat.lengua, 0, perro ? -0.066 : -0.04, perro ? 0.014 : 0.009);
@@ -105,7 +136,7 @@ export function crearModelo(especie = 'gato') {
   malla(bocas.enojo, new THREE.SphereGeometry(0.058, 18, 14).scale(1.1, 0.8, 0.35), mat.boca, 0, -0.03, -0.004);
   for (const s of [-1, 1]) malla(bocas.enojo, new THREE.ConeGeometry(0.012, 0.034, 8).rotateX(Math.PI), mat.blanco, s * 0.03, -0.012, 0.018);
   for (const pts of A.bigotes) { // finitos hacia la punta
-    const c = new THREE.CatmullRomCurve3(pts.map(vec)), g = new THREE.TubeGeometry(c, 12, 0.011, 6), a = g.attributes.position, q = new V3(), eje = new V3();
+    const c = new THREE.CatmullRomCurve3(pts.map(vec)), g = new THREE.TubeGeometry(c, 12, E.cobayo ? 0.007 : 0.011, 6), a = g.attributes.position, q = new V3(), eje = new V3();
     for (let i = 0; i < a.count; i++) { const u = Math.floor(i / 7) / 12; c.getPointAt(u, eje); q.fromBufferAttribute(a, i).sub(eje).multiplyScalar(1 - 0.85 * u).add(eje); a.setXYZ(i, q.x, q.y, q.z); }
     malla(cabeza, g, mat.bigote);
   }
@@ -131,7 +162,7 @@ export function crearModelo(especie = 'gato') {
 
   // ---- Poses
   const ALTO = datos.alto, HOMBROS = datos.hombros.map(vec), PIES = datos.pies.map(vec), OREJAS = datos.orejas.map(vec);
-  const CADERA = new V3(0, ALTO, -0.36), CUELLO = new V3(0, 0.62, 0.26), CENTRO_F = -0.02, ARCO = 3.1;
+  const CADERA = new V3(0, ALTO, -0.36), CUELLO = vec(E.cuello), CENTRO_F = -0.02, ARCO = E.arco;
   // Cola quieta: puntos, direcciones y un eje lateral por tramo
   const SEG = 9, NC = datos.cola.length - 1, reposoCola = [], curvaQuieta = new THREE.CatmullRomCurve3(datos.cola.map(vec));
   { const lado = new V3(1, 0, 0);
@@ -153,11 +184,13 @@ export function crearModelo(especie = 'gato') {
   function girar(pivote, rx, ry, rz, out, orden = 'XYZ') { // rotacion alrededor de un punto
     out.makeRotationFromEuler(e1.set(rx, ry, rz, orden)); v3.copy(pivote).applyMatrix4(out); return out.setPosition(pivote.x - v3.x, pivote.y - v3.y, pivote.z - v3.z);
   }
-  const chequeos = [[CABEZA, vec(datos.cabeza), ry], [0, new V3(0, ALTO, -0.40), 0.25], [2, new V3(0, ALTO, -0.05), 0.25], [4, new V3(0, ALTO, 0.2), 0.235], [PIE, new V3(PIES[0].x, 0.06, 0.28), 0.1], [PIE + 2, new V3(PIES[2].x, 0.06, -0.33), 0.1]];
+  const chequeos = [[CABEZA, vec(datos.cabeza), ry], [0, new V3(0, ALTO, -0.40), E.tronco[0]], [2, new V3(0, ALTO, -0.05), E.tronco[1]], [4, new V3(0, ALTO, 0.2), E.tronco[2]], [PIE, new V3(PIES[0].x, 0.06, 0.28), 0.1], [PIE + 2, new V3(PIES[2].x, 0.06, -0.33), 0.1]];
 
+  const NUCA = new V3(0, 0.30, 0.78), BOCARRIBA = 1.85; // panza arriba: donde queda la cabeza y cuanto se dobla para mirar al techo
   function posar({ t = 0, fase = 0, faseCola = 0, andar = 0, sentar = 0, dormir = 0, golpe = null, arrastrar = 0, bola: enBola = 0, anguloBola = 0,
     mareo = 0, giro = 0, objetivo = { x: 0, z: 1 }, parpadeo = false, girar: mirarLados = 0, feliz = 0, gesto = null, pesoGesto = 1, marcha = null, mirar = 0, teclear = 0, teclas = [0, 0], alcance = [0, 0], manos = null, alza: levanta = 1 }) {
-    const quieto = Math.max(sentar, dormir), sentado = sentar * (1 - dormir), r = tramo(enBola, 0, 1);
+    const vuelta = E.panza ? tramo(dormir, 0, 1) : 0, duerme = dormir; if (E.panza) dormir = 0; // vuelta: cuanto esta panza arriba
+    const quieto = Math.max(sentar, duerme), sentado = sentar * (1 - duerme), r = tramo(enBola, 0, 1);
     const tg = golpe ? golpe.t : 9, doble = golpe?.tipo === 'medio';
     const peso = tramo(tg, 0, 0.05) * (1 - tramo(tg, 0.24, DURACION_GOLPE)), baja = tramo(tg, 0.05, IMPACTO);
     const alza = peso * (1 - baja), pega = peso * baja, gir = limitar(giro, -1, 1), resp = Math.sin(t * 2) * 0.007 * (1 - andar);
@@ -171,20 +204,26 @@ export function crearModelo(especie = 'gato') {
     sombra.scale.set(1, 1, 1 - 0.25 * r); atras.value = 0.07 * r;
 
     // Lomo
-    const incl = (0.50 * sentado + 0.05 * arrastrar + (doble ? 0.42 : 0.12) * alza - 0.13 * pega - Math.sin(fase + 0.6) * -0.10 * galopa) * (1 - r);
-    v1.set(ax * 0.4, mezcla(mezcla(0, -0.115, sentar), -0.165, dormir) + Math.abs(Math.sin(fase)) * 0.035 * trota + (0.5 + 0.5 * Math.sin(fase + 2.4)) * 0.09 * galopa - bajo + resp, az * 0.3);
+    const incl = (mezcla(E.incl[0], E.incl[1], teclear) * sentado + 0.05 * arrastrar + (doble ? 0.42 : 0.12) * alza - 0.13 * pega - Math.sin(fase + 0.6) * -0.10 * galopa) * (1 - r);
+    v1.set(ax * 0.4, mezcla(mezcla(0, E.baja[0], sentar * (1 - vuelta)), E.baja[1], dormir) + Math.abs(Math.sin(fase)) * 0.035 * trota + (0.5 + 0.5 * Math.sin(fase + 2.4)) * 0.09 * galopa - bajo + resp, az * 0.3);
     girar(CADERA, -incl, 0, (Math.sin(fase) * 0.05 * trota - gir * 0.10 - ax * 0.35) * (1 - r), torso);
     torso.premultiply(m1.makeTranslation(v1.x, v1.y, v1.z));
     const lomo = (f, out) => arquear(f, r, out).premultiply(torso);
     for (let i = 0; i < 5; i++) lomo(datos.espina[i], M[i]);
+    if (vuelta) for (const i of [1, 2]) { const k = 1 + 0.03 * Math.sin(t * 2) * vuelta; M[i].multiply(m1.makeTranslation(0, ALTO, -0.1)).multiply(m2.makeScale(k, k, 1)).multiply(m2.makeTranslation(0, -ALTO, 0.1)); } // respira con la panza
 
     // Cabeza: gira en el cuello y compensa la inclinacion del lomo
-    const mira = 0.02 + 0.36 * Math.cos(raiz.rotation.y) * levanta; // levanta la cara hacia una camara que la ve desde arriba
+    const mira = 0.02 + E.mira * Math.cos(raiz.rotation.y) * levanta; // levanta la cara hacia una camara que la ve desde arriba
     girar(CUELLO, mezcla(incl - mezcla(mira, 0.16, dormir) * (1 - 0.3 * sentado) + 0.12 * pega, -0.12, r),
       (mirarLados * (1 - dormir) + limitar(giro * 0.45 + mirar * (1 - quieto), -0.7, 0.7)) * (1 - r), (0.16 * dormir + Math.sin(t * 5 + 1) * 0.24 * mareo) * (1 - r), M[CABEZA], 'YXZ');
+    if (vuelta) {
+      v1.set(0, datos.cabeza[1], datos.cabeza[2]); m2.makeRotationX(BOCARRIBA).setPosition(0, 0, 0); v2.copy(v1).applyMatrix4(m2); m2.setPosition(NUCA.x - v2.x, NUCA.y - v2.y, NUCA.z - v2.z);
+      M[CABEZA].decompose(v1, q1, v3); m2.decompose(v2, q2, v3); q1.slerp(q2, vuelta); v1.copy(vec(datos.cabeza)).applyMatrix4(M[CABEZA]).lerp(NUCA, vuelta);
+      M[CABEZA].makeRotationFromQuaternion(q1); v2.copy(vec(datos.cabeza)).applyMatrix4(M[CABEZA]); M[CABEZA].setPosition(v1.x - v2.x, v1.y - v2.y, v1.z - v2.z);
+    }
     M[CABEZA].premultiply(m1.makeTranslation(Math.sin(t * 5) * 0.05 * mareo, -0.10 * dormir + Math.sin(fase * 2) * 0.012 * trota - 0.17 * r, 0.03 * dormir - 0.13 * r)).premultiply(lomo(0.2, m1));
     cabeza.matrix.copy(M[CABEZA]); cabeza.matrixWorldNeedsUpdate = true;
-    espalda.matrix.copy(M[2]); espalda.matrixWorldNeedsUpdate = true; espalda.visible = r < 0.4;
+    espalda.matrix.copy(M[2]); espalda.matrixWorldNeedsUpdate = true; espalda.visible = r < 0.4 && vuelta < 0.3;
     const caida = [0, 1].map((i) => pesoGesto * ({ triste: 0.6, enojo: 0.85, huh: i ? 0.7 : 0 }[gesto] ?? 0) + 0.12 * arrastrar + 0.1 * dormir + 0.35 * mareo);
     caida.forEach((k, i) => { girar(OREJAS[i], -0.35 * k - 0.5 * r, 0, (i ? 1 : -1) * k * 0.8, M[OREJA + i]).premultiply(m1.makeTranslation((i ? -1 : 1) * 0.05 * k, -0.08 * k, 0)).premultiply(M[CABEZA]); });
 
@@ -203,10 +242,11 @@ export function crearModelo(especie = 'gato') {
       else q.set(F.x, F.y + Math.max(0, Math.cos(ph)) * 0.09 * andar, F.z + Math.sin(ph) * 0.2 * andar);
       if (quieto) { // sentado y acostado
         const arriba = 0.05 * Math.sin(Math.PI * quieto);
-        if (del) v1.set(s * mezcla(0.12, 0.17, dormir), F.y, mezcla(0.17, 0.42, dormir)); else v1.set(s * mezcla(0.25, 0.24, dormir), F.y, mezcla(-0.17, -0.14, dormir));
+        if (del) v1.set(s * mezcla(E.sentado[0], E.acostado[0], dormir), F.y, mezcla(E.sentado[1], E.acostado[1], dormir)); else v1.set(s * mezcla(E.sentado[2], E.acostado[2], dormir), F.y, mezcla(E.sentado[3], E.acostado[3], dormir));
         q.lerp(v1, quieto); q.y += arriba;
       }
-      if (del && teclear) q.lerp(manos ? v1.set(...manos[i]) : v1.set(s * (0.17 - 0.09 * alcance[i]), F.y + ALTO_TECLADO + 0.13 * (1 - teclas[i]), TECLADO - 0.10 + AL_ESPACIO * alcance[i]), teclear);
+      if (vuelta) q.lerp(del ? v1.set(s * 0.47, 0.26 + 0.01 * Math.sin(t * 2), 0.24) : v1.set(s * 0.33, 0.10, -0.56), vuelta);
+      if (del && teclear) q.lerp(manos ? v1.set(...manos[i]) : v1.set(s * (0.17 - 0.09 * alcance[i]), F.y + ALTO_TECLADO + 0.13 * (1 - teclas[i]), E.teclado - 0.10 + AL_ESPACIO * alcance[i]), teclear);
       const w = del ? Math.max(pg, arrastrar) : 0;
       if (w > 0.001) {
         const abre = s * (doble ? mezcla(0.30, 0.13, baja) : arrastrar > 0.1 && !pg ? 0.13 : 0.5 * (1 - baja));
@@ -224,7 +264,7 @@ export function crearModelo(especie = 'gato') {
       escala.set(fino, l, fino);
       M[PATA + i].compose(h, q1, UNO).multiply(m1.makeRotationFromQuaternion(q2)).multiply(m2.makeScale(escala.x, escala.y, escala.z)).multiply(m2.makeRotationFromQuaternion(q2.invert())).multiply(m2.makeTranslation(-S.x, -S.y, -S.z));
       const punta = (del ? 0.5 : 0.7) * Math.max(0, (q.y - F.y) * 3) * (1 - peso) * (1 - r) - 0.5 * alza * (pg ? 1 : 0);
-      girar(F, limitar(punta, -0.6, 0.7) - (del ? 1.3 : 1.7) * r, 0, 0, M[PIE + i]).premultiply(m1.makeTranslation(q.x - F.x, q.y - F.y, q.z - F.z));
+      girar(F, limitar(punta, -0.6, 0.7) - (del ? 1.3 : 1.7) * r, 0, s * (del ? 0.9 : 0.35) * vuelta, M[PIE + i]).premultiply(m1.makeTranslation(q.x - F.x, q.y - F.y, q.z - F.z));
     }
 
     // Cola: parte de su curva quieta y se le suma el vaiven; sentado y dormido rodea el cuerpo
@@ -235,7 +275,7 @@ export function crearModelo(especie = 'gato') {
       const piso = -0.55 * (1 - tramo(u, 0, 0.35)) + 0.6 * tramo(u, 0.65, 1) * sentado;
       if (perro) a += (0.25 * trota * (1 - u) + 0.35 * galopa) * 0.6 - incl; // enroscada siempre: acompaña al lomo
       else { a = mezcla(a, piso, quieto); v = mezcla(v, onda * 0.3 + 0.5 * tramo(u, 0, 0.2) + 2.7 * u, quieto); }
-      a = mezcla(a, -1.3 - 2.1 * u, r); v = mezcla(v, 0.35 * (1 - u), r);
+      a = mezcla(a, -0.30, vuelta); a = mezcla(a, -1.3 - 2.1 * u, r); v = mezcla(v, 0.35 * (1 - u), r);
       v2.set(Math.sin(v) * Math.cos(a), Math.sin(a), -Math.cos(v) * Math.cos(a));
       lado.addScaledVector(v2, -lado.dot(v2)).normalize(); v3.crossVectors(v2, lado);
       const y0 = punto.y; punto.addScaledVector(v2, TRAMO / 2);
@@ -244,14 +284,17 @@ export function crearModelo(especie = 'gato') {
       punto.addScaledVector(v2, TRAMO / 2); if (r < 0.01) punto.y = Math.max(0.08, punto.y);
     }
 
-    if (r) { // apoya siempre en el piso, sea el lomo, la cabeza o las patas
-      const co = Math.cos(anguloBola), se = Math.sin(anguloBola); let alto = -9;
+    const apoyo = (angulo) => { // cuanto hay que subir para que lo mas bajo toque el piso
+      const co = Math.cos(angulo), se = Math.sin(angulo); let alto = -9;
       for (const [i, p, radio] of chequeos) { v1.copy(p).applyMatrix4(M[i]).sub(centro); alto = Math.max(alto, radio - (v1.y * co - v1.z * se)); }
-      cuerpo.rotation.x = anguloBola;
-      cuerpo.position.set(0, mezcla(0, alto - (centro.y * co - centro.z * se), r), mezcla(0, -(centro.y * se + centro.z * co), r));
+      cuerpo.rotation.x = angulo; return [alto - (centro.y * co - centro.z * se), -(centro.y * se + centro.z * co)];
+    };
+    if (vuelta) { const [y, z] = apoyo(-Math.PI * vuelta); cuerpo.position.set(0, y * Math.min(1, vuelta * 6), z + centro.z); }
+    if (r) { // apoya siempre en el piso, sea el lomo, la cabeza o las patas
+      const [y, z] = apoyo(anguloBola); cuerpo.position.set(0, mezcla(0, y, r), mezcla(0, z, r));
     }
 
-    const mareado = mareo > 0.4, contento = !mareado && feliz > 0.5 && dormir < 0.4, dormido = !mareado && (dormir > 0.4 || parpadeo);
+    const mareado = mareo > 0.4, contento = !mareado && feliz > 0.5 && duerme < 0.4, dormido = !mareado && (duerme > 0.4 || parpadeo);
     for (const o of ojos) { o.visible = !dormido && !mareado; o.scale.setScalar(1 + 0.12 * Math.max(arrastrar, peso)); }
     for (const o of cerrados) o.visible = dormido;
     for (const e of espirales) { e.visible = mareado; e.espiral.rotation.z = -t * 7; }
@@ -264,6 +307,7 @@ export function crearModelo(especie = 'gato') {
 
   pintar();
   const O = (hueso ? datosGato : datos).anclas.ojos[0][0]; // en el esqueleto los ojos estan hundidos, y los lentes no
-  return { raiz, pintar, posar, distancia: perro ? 1.10 : 1.0, teclado: TECLADO,
-    sosten: { grupo: cabeza, centro: datos.cabeza, radios: datos.radios, lentes: { en: [O[1], O[2] + 0.05], escala: 1 }, almohada: 0.40, hocico: A.hocico[0], espalda: { grupo: espalda, en: [0, ALTO + 0.225, -0.20], escala: 0.80 } }, reposo: { x: PIES[0].x, xt: PIES[2].x, del: PIES[0].z, tra: PIES[2].z, escala: 0.7 } };
+  return { raiz, pintar, posar, distancia: E.distancia, teclado: E.teclado, panza: !!E.panza, probador: E.probador, // panza: duerme panza arriba. probador: cuanto se agranda en el vestidor
+   
+    sosten: { grupo: cabeza, centro: E.cabeza?.centro ?? datos.cabeza, radios: E.cabeza?.radios ?? datos.radios, lentes: { en: [O[1], O[2] + (E.lentes?.sale ?? 0.05)], escala: E.lentes?.escala ?? 1 }, almohada: E.almohada, hocico: A.hocico[0], espalda: { grupo: espalda, en: [0, ALTO + E.espalda[0], E.espalda[1]], escala: E.espalda[2] } }, reposo: { x: PIES[0].x, xt: PIES[2].x, del: PIES[0].z, tra: PIES[2].z, escala: E.paso } };
 }
