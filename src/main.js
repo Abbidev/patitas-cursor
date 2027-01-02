@@ -142,7 +142,6 @@ function cambiar(clave, valor) {
   ventanas.forEach(enviar);
   if (clave === 'puntero' || (['tamanoPuntero', 'colorPuntero'].includes(clave) && punteroReal)) actualizarCursor();
   if (clave === 'tema') ponerTema();
-  if (clave === 'tamano' && vestidor && !vestidor.isDestroyed() && vestidor.isVisible()) ubicarVestidor(screen.getDisplayMatching(vestidor.getBounds()).workArea);
   if (clave === 'escribir') escuchar(!quieto(), !quieto() && valor);
   menu();
 }
@@ -195,11 +194,10 @@ const alternarPanel = () => { if (panel?.isVisible()) panel.hide(); else if (Dat
 
 // ---- Vestidor: mientras la mascota esta adentro, las otras ventanas dibujan solo el puntero
 const enviarVestidor = () => vestidor.webContents.send('vestidor', deMascota(), CATALOGO);
-const ALTO_VESTIDOR = 375, anchoVestidor = () => 341 + Math.max(184, Math.round(4 * config.tamano) + 2); // el cartel y, al lado, el probador a la medida de la mascota (vestidor.js)
-function ubicarVestidor(a) { const ancho = anchoVestidor(); vestidor.setBounds({ width: ancho, height: ALTO_VESTIDOR, x: a.x + a.width - ancho - 4, y: a.y + a.height - ALTO_VESTIDOR - 4 }); } // en la esquina, cerca del reloj
+const ANCHO_VESTIDOR = 625, ALTO_VESTIDOR = 375;
 async function crearVestidor() {
   vestidor = new BrowserWindow({
-    width: anchoVestidor(), height: ALTO_VESTIDOR, show: false, frame: false, transparent: true, resizable: false, maximizable: false, fullscreenable: false, hasShadow: false,
+    width: ANCHO_VESTIDOR, height: ALTO_VESTIDOR, show: false, frame: false, transparent: true, resizable: false, maximizable: false, fullscreenable: false, hasShadow: false,
     skipTaskbar: true, alwaysOnTop: true, title: 'Vestidor', icon: icono(),
     webPreferences: { preload: path.join(__dirname, 'vestidor-preload.js'), autoplayPolicy: 'no-user-gesture-required' },
   });
@@ -217,7 +215,8 @@ async function abrirVestidor() {
   if (quieto()) return;
   if (!vestidor || vestidor.isDestroyed()) await crearVestidor();
   panel?.hide(); if (vestidor.isVisible()) return vestidor.focus();
-  ubicarVestidor(screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).workArea);
+  const a = screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).workArea;
+  vestidor.setBounds({ width: ANCHO_VESTIDOR, height: ALTO_VESTIDOR, x: a.x + a.width - ANCHO_VESTIDOR - 4, y: a.y + a.height - ALTO_VESTIDOR - 4 }); // en la esquina, cerca del reloj
   enviarVestidor(); vestidor.show(); vestidor.focus(); vestidor.webContents.send('abrir');
 }
 function cerrarVestidor() { if (vestidor && !vestidor.isDestroyed() && vestidor.isVisible()) vestidor.hide(); }
