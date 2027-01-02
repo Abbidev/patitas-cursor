@@ -16,7 +16,7 @@ const SECCIONES = { // nombre y dibujo de cada categoria. Especiales: los que ca
   especiales: ['Especiales', '<circle cx="12" cy="12" r="8.500"/><path d="M10.200 8.600v6.800l5.300-3.400z"/>'],
 };
 const ANCHO = 282, ALTO = 309, ARRIBA = 58, CX = ANCHO / 2, INCLINA = 0.36, MEDIO = 2.0, U = ANCHO / 2 / MEDIO; // MEDIO: unidades del centro al costado. U: pixeles por unidad
-let escala = 0.5; // de la mascota: adentro mide lo mismo que afuera
+const ESCALA = 0.92; // de la mascota: a la medida del probador, sin importar el tamaño que tenga afuera
 const $ = (s) => document.querySelector(s), limitar = (v, a, b) => Math.max(a, Math.min(b, v));
 const tramo = (v, a, b) => { const k = limitar((v - a) / (b - a), 0, 1); return k * k * (3 - 2 * k); };
 const rebote = (k) => 1 + 2.7 * (k - 1) ** 3 + 1.7 * (k - 1) ** 2; // de 0 a 1, pasandose de largo como un resorte
@@ -59,7 +59,7 @@ const esperar = (s) => new Promise((r) => setTimeout(r, s * 1000));
 vestidor.alConfigurar((c, catalogo) => {
   const primera = !cfg; cfg = c; if (primera) armar(catalogo);
   $('#dejalo span').textContent = c.diseno === 'S' ? 'Dejá el perro acá' : 'Dejá el gato acá';
-  escala = c.tamano / U; escena.borde(c.borde * c.tamano * 0.1, c.tamano * 0.1); // y lleva el mismo borde blanco
+  escena.borde(c.borde * U * ESCALA * 0.06, U * ESCALA * 0.06);
   sonidos.configurar(c); escena.elegir(c.diseno); escena.gato.pintar(c.color);
   if (!cambiando) { puesto = { ...c.cosmeticos }; escena.vestir(puesto); }
   marcar(); if (primera) requestAnimationFrame(cuadro);
@@ -131,7 +131,7 @@ async function vestir(nueva, mostrar) { // mostrar: al abrir hace un ratito su a
 addEventListener('pointermove', (e) => { puntero = { x: e.clientX, y: e.clientY }; });
 document.documentElement.addEventListener('pointerleave', () => { puntero = null; });
 const sobreTarima = () => puntero && Math.abs(puntero.x - CX) < 1.35 * U && puntero.y > ARRIBA + 0.95 * U && puntero.y < ARRIBA + 4.32 * U;
-function entrar() { adentro = true; entra = 0; contento = t; vestidor.atrapar(); estado(); nube(0.64 * escala, 1.2, Math.max(0.45, 0.7 * escala), 9); sonidos.sonar('puf'); }
+function entrar() { adentro = true; entra = 0; contento = t; vestidor.atrapar(); estado(); nube(0.64 * ESCALA, 1.2, Math.max(0.45, 0.7 * ESCALA), 9); sonidos.sonar('puf'); }
 async function salir() {
   if (saliendo) return;
   if (fila) { puesto = fila; fila = null; escena.vestir(puesto); vestidor.guardar(puesto); } // no se pierde lo que se estaba poniendo
@@ -176,8 +176,8 @@ function cuadro(ms) {
     gato.raiz.rotation.y = r;
     gato.posar({ t, faseCola: t * 2.4, marcha: pasos.paso({ x: 0, z: 0 }, r, gato.reposo, 0, dt), mirar: lado * 0.3 * (1 - hace), alza: 0.4, feliz: u < 1.3 && !come ? 1 : 0, parpadeo: especialidad === 'chef' ? hace > 0.5 : u > 1.3 && t % 3.7 < 0.13,
       sentar: hace, dormir: especialidad === 'dormir' ? hace : 0, teclear: especialidad === 'dormir' ? 0 : hace, teclas: aplasta, manos: come?.manos, gesto: come?.gesto, pesoGesto: come ? 1 : 0, objetivo: { x: Math.sin(r) * 0.66, z: Math.cos(r) * 0.66 } });
-    gato.raiz.position.set(0, 0.02 + (0.25 * salto + 0.9 * (1 - tramo(entra, 0.1, 0.8))) * escala, -0.05);
-    const e = rebote(limitar((entra - 0.1) / 0.9, 0, 1)); gato.raiz.scale.set(2 - e, e, 2 - e).multiplyScalar(escala); // entra con gorro y todo
+    gato.raiz.position.set(0, 0.02 + (0.25 * salto + 0.9 * (1 - tramo(entra, 0.1, 0.8))) * ESCALA, -0.05);
+    const e = rebote(limitar((entra - 0.1) / 0.9, 0, 1)); gato.raiz.scale.set(2 - e, e, 2 - e).multiplyScalar(ESCALA); // entra con gorro y todo
   }
   escena.teclado.paso(dt, 0);
   for (const n of nubes) {

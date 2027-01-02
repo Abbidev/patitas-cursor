@@ -118,13 +118,18 @@ for s in (-1, 1):
     p, c = esfera((0, 0, 0), 1, 36, lobulo(s)); poner('mono', (p, c), lambda p: mez(hexa(0xff6fa8), hexa(0xffa6cb), np.abs(p[:, 0]) / .13))
     poner('mono', lamina(lambda u, v, s=s: (s * (.02 + .10 * v) + (u - .5) * (.05 + .05 * v), -.03 - .17 * v - .03 * v * (1 - np.abs(u * 2 - 1)) * -1, -.025 - .01 * v + .012 * cos(u * pi)), 10, 10, .024), 0xff86b8)
 poner('mono', esfera((0, .0, .02), .058, 20, lambda p: p * [.9, 1.1, .8]), 0xff5c9c)
-# Anteojos: un aro centrado en cada ojo del gatito
-OX = .2137
+# Anteojos negros y grandes: un marco grueso, casi redondo, alrededor de cada ojo del gatito
+NEGRO = lambda p: mez(hexa(0x17151b), hexa(0x4a4654), tr(p[:, 1], .06, .22) * .8)
+curva = lambda x: -.30 * x ** 2   # acompaña la redondez de la cara
+def marco(s):
+    def f(u, v):
+        a, b = 2 * pi * u, 2 * pi * v; k = (np.abs(cos(a)) ** 2.6 + np.abs(sen(a)) ** 2.6) ** (-1 / 2.6); g = .020 + .006 * sen(a)
+        x, y = s * .222 + (.180 * k + g * cos(b)) * cos(a), .002 + (.166 * k + g * cos(b)) * sen(a); return x, y, .020 * sen(b) + curva(x) + .045 - .05 * (y - .0)
+    return f
 for s in (-1, 1):
-    a = np.linspace(0, 2 * pi, 40, endpoint=False)
-    poner('anteojos', grilla(lambda u, v: (s * OX + (.150 + .022 * cos(2 * pi * v)) * cos(2 * pi * u), (.150 + .022 * cos(2 * pi * v)) * sen(2 * pi * u), .022 * sen(2 * pi * v) - .035 * (cos(2 * pi * u) * s + 1) * .5), 44, 12, True, True), 0x8a5bd6)
-    poner('anteojos', tubo([(s * .375, .02, -.04), (s * .47, .035, -.16), (s * .515, .05, -.36)], [.017, .017, .014], 10, 14), 0x8a5bd6)
-poner('anteojos', tubo([(-.072, .015, .002), (0, .045, .016), (.072, .015, .002)], [.017] * 3, 10, 12), 0x8a5bd6)
+    poner('anteojos', grilla(marco(s), 64, 14, True, True), NEGRO)
+    poner('anteojos', tubo([(s * .400, .06, -.012), (s * .495, .065, -.15), (s * .525, .06, -.36)], [.023, .022, .016], 12, 16), NEGRO)
+poner('anteojos', tubo([(-.060, .050, .040), (0, .072, .050), (.060, .050, .040)], [.021] * 3, 12, 12), NEGRO)
 
 # Anteojos 3D de carton: rojo y celeste
 def placa3d(p):
@@ -140,36 +145,35 @@ poner('lentes3d', volumen(placa3d, (-.46, -.22, -.14), (.46, .22, .06), .0125), 
 for s, col in ((1, 0xff4257), (-1, 0x27b9f2)):   # el rojo queda a la izquierda de quien lo mira
     poner('lentes3d', grilla(lambda u, v, s=s: (s * .2137 + (u - .5) * .235, .004 + (v - .5) * .175, -.32 * (s * .2137 + (u - .5) * .235) ** 2 + .004 + .012 * sen(pi * u) * sen(pi * v)), 12, 8), lambda p, col=col: mez(hexa(col), np.array([255., 255, 255]), (1 - tr(np.abs(p[:, 0] * .8 - p[:, 1] - (.10 if p[0, 0] > 0 else -.24)), .012, .022)) * .65))
     poner('lentes3d', tubo([(s * .385, .03, -.055), (s * .475, .035, -.16), (s * .515, .05, -.36)], [.022, .020, .014], 10, 14), 0xfffdf6)
-# Gorro de tiburon: una capucha que abraza la cabeza. La boca enmarca la cara
+# Gorro de tiburon: una capucha de peluche como la de la foto del Shiba. El hocico crema queda sobre la frente y una tira pasa por debajo del menton
 RC = np.array([.515, .46, .46])
 def cabezon(p, g=0):
     d = elipse(p, (0, 0, 0), RC + g)
     for s in (1, -1): d = unir(d, elipse(p, RC * [s * .45, .12 - .44, .12], RC * [.57, .55, .67] + g), .16)
     return d
-def boca_tib(p, g=0):  # por donde asoma la cara
-    q = p / RC; return (np.sqrt((q[..., 0] / (.80 + g)) ** 2 + ((q[..., 1] + .34) / (.83 + g)) ** 2) - 1) * .36
+def capsula(p, a, b, ra, rb):
+    a, b = np.array(a, float), np.array(b, float); t = np.clip(((p - a) * (b - a)).sum(-1) / ((b - a) ** 2).sum(), 0, 1); return largo(p - a - t[..., None] * (b - a)) - (ra + (rb - ra) * t)
+def boca_tib(p):  # por donde asoma la cara: ancha y de borde casi recto arriba
+    q = p / RC; return ((np.abs(q[..., 0] / .85) ** 2.8 + np.abs((q[..., 1] + .19) / .79) ** 2.8) ** (1 / 2.8) - 1) * .42
 def f_tib(p):
-    d = unir(cabezon(p, .050), elipse(p, RC * [0, .60, .66], [.37, .15, .20]), .10)     # el hocico, como visera
-    d = sacar(d, np.maximum(boca_tib(p), -p[..., 2] - .02), .03)
-    d = np.maximum(d, -cabezon(p, .004))
-    return -unir(-d, p[..., 1] + .40 + .20 * p[..., 2], .02)
+    d = unir(cabezon(p, .050), elipse(p, (0, .335, .27), (.37, .10, .165)), .09)                                # el hocico, relleno
+    for s in (-1, 1): d = unir(d, elipse(p, (s * .435, .085, .17), (.10, .085, .12)), .07)                   # las comisuras, que sobresalen
+    d = sacar(d, np.maximum(boca_tib(p), -p[..., 2] - .02), .03); d = np.maximum(d, -cabezon(p, .004))
+    return sacar(d, np.maximum(p[..., 1] + .06, p[..., 2] - .07), .03)                                        # abajo solo queda la tira
 def col_tib(p):
-    alto = p[:, 1] - .10 * tr(p[:, 2], 0, .4); c = mez(hexa(0xfbf7f2), hexa(0x8d9aab), tr(alto - np.interp(p[:, 2], [-.45, -.10, .15, .40], [-.12, .06, .25, .30]), -.015, .015))
-    return mez(c, hexa(0xe2384f), (1 - tr(boca_tib(p), .012, .022)) * tr(p[:, 2], .0, .06))
-poner('tiburon', volumen(f_tib, (-.68, -.50, -.60), (.68, .62, .66), .023), col_tib)
-def lomo_aleta(u, v):  # aleta de arriba: perfil de tiburon, gruesa abajo y fina en el borde
-    a = 2 * pi * u; w = (1 - v) ** .8; return .050 * sen(a) * (.25 + .75 * w) * (1 - .6 * v), .44 + .34 * v, -.06 + .19 * cos(a) * w * (1 - .1 * v) - .20 * v ** 1.6
-poner('tiburon', grilla(lomo_aleta, 28, 16, cu=True), 0x8d9aab)
+    b = boca_tib(p); c = mez(hexa(0xf6f0e6), hexa(0x9c9da6), tr(np.maximum(b - .150, .06 - p[:, 2] - .5 * np.maximum(-p[:, 1] - .05, 0)), -.007, .007))
+    return mez(c, hexa(0xe0283c), (1 - tr(b - .012 - .040 * np.maximum(0, 1 - (p[:, 0] / .30) ** 2) * (p[:, 1] > 0) + .03 * tr(-p[:, 1], .14, .30), -.005, .005)) * tr(p[:, 2], .0, .06))
+poner('tiburon', volumen(f_tib, (-.68, -.62, -.60), (.68, .66, .66), .0185), col_tib)
+poner('tiburon', volumen(lambda p: capsula(p * [1.25, 1, .85], (0, .44, -.02), (0, .62, -.12), .150, .062), (-.16, .30, -.34), (.16, .74, .22), .016), 0x9c9da6)   # aleta de arriba, blandita
 for s in (-1, 1):
-    def lado(u, v, s=s):
-        a = 2 * pi * u; w = .25 + .75 * sen(pi * np.clip(v * .8 + .12, 0, 1)); return s * (.545 + .23 * v), -.20 - .13 * v + .024 * sen(a) * w, -.10 - .07 * v + .100 * cos(a) * w * (1 - .35 * v)
-    poner('tiburon', grilla(lado, 24, 14, cu=True), 0x8d9aab)
-    poner('tiburon', esfera((s * .335, .375, .385), .058, 24), lambda p, s=s: mez(hexa(0x1c1720), np.array([255., 255, 255]), 1 - tr(largo(p - np.array([s * .335 - .018, .398, .432])), .017, .022)))
-for k in np.linspace(-.80, .80, 7):   # dientes sobre el borde de arriba
-    x = .80 * sen(k) * RC[0] * .97; y = (-.34 + .83 * cos(k) * .99) * RC[1]; r = .042 if abs(k) < .6 else .034
-    z = np.sqrt(max(0, 1 - (x / .565) ** 2 - ((y) / .51) ** 2)) * .51 + (.05 if abs(k) < .3 else .035 if abs(k) < .6 else .0)
-    p, c = torno([(0, -.085), (.010, -.078), (r, .012), (0, .02)], 10); p = p * [1, 1, .55]; g = -k * .55
-    p = np.stack([p[:, 0] * cos(g) - p[:, 1] * sen(g), p[:, 0] * sen(g) + p[:, 1] * cos(g), p[:, 2]], 1) + [x, y, z]; poner('tiburon', (p, c), 0xffffff)
+    poner('tiburon', volumen(lambda p: capsula(p * [1, 1, 1.7], (s * .53, .00, .02 * 1.7), (s * .70, -.12, -.03 * 1.7), .050, .082), (min(s * .44, s * .82), -.24, -.12), (max(s * .44, s * .82), .10, .12), .0145), 0x9c9da6)
+    r = np.linspace(.9, .3, 1200)[:, None] * (lambda v: v / largo(v))(np.array([s * .300, .375, .300])); c = r[np.argmax(f_tib(r) < 0)]; n = np.array([f_tib(c + e) - f_tib(c - e) for e in np.eye(3) * .03]); n /= largo(n); l = np.cross([0, 1, 0], n); l /= largo(l); a = np.cross(n, l)   # ojos de boton
+    q, f = esfera((0, 0, 0), .084, 32); q = c + np.outer(q[:, 0], l) + np.outer(q[:, 1], a) + np.outer(q[:, 2] * .55, n)
+    poner('tiburon', (q, f), lambda p, c=c, n=n: mez(hexa(0x17151b), np.array([255., 255, 255]), 1 - tr(largo(np.cross(p - c, n)), .026, .032)))
+for x, r in ((-.245, .044), (-.130, .058), (0, .066), (.130, .058), (.245, .044)):   # cinco dientes de tela
+    y = (.79 * (1 - abs(x / RC[0] / .85) ** 2.8) ** (1 / 2.8) - .19) * RC[1]; z = np.linspace(.9, 0, 1800); z = z[np.argmax(f_tib(np.stack([np.full(1800, x), np.full(1800, y + .016), z], -1)) < 0)] - .020
+    q, f = torno([(0, -1.45 * r), (r * .12, -1.36 * r), (r, 0), (r * .96, .014), (0, .016)], 20); q = q * [1, 1, .32]; g = np.arctan(x * 1.1)
+    poner('tiburon', (np.stack([q[:, 0] * cos(g) + q[:, 2] * sen(g), q[:, 1], q[:, 2] * cos(g) - q[:, 0] * sen(g)], 1) + [x, y + .004, z], f), 0xffffff)
 
 # ---------- Espalda: el cero es el lomo, a la altura de los hombros
 def f_moch(p):

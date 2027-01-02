@@ -9,7 +9,7 @@ const COSMETICOS = {
   corona: { en: [0, 0.04, 0.08], giro: [0.14, 0, 0.05] },
   tiburon: { en: [0, 0, 0], giro: [0, 0, 0] },
   mono: { en: [0.25, 0.40, 0.17], giro: [-0.35, 0.25, -0.42] },
-  anteojos: { ojos: true },
+  anteojos: { ojos: true, sube: 0.03, sale: 0.045 },
   lentes3d: { ojos: true, sube: 0.035, escala: 0.94 },
   mochila: { espalda: true },
   alitas: { espalda: true, escala: 1.7 },
@@ -46,7 +46,7 @@ export function crearVestuario() {
         const o = crearPieza(id, 0.016);
         if (c.espalda) { o.position.set(...s.espalda.en); o.scale.setScalar(s.espalda.escala * (c.escala ?? 1)); s.espalda.grupo.add(o); }
         else {
-          if (c.ojos) { o.position.set(0, s.lentes.en[0] + (c.sube ?? 0), s.lentes.en[1]); o.scale.setScalar(s.lentes.escala * (c.escala ?? 1)); }
+          if (c.ojos) { o.position.set(0, s.lentes.en[0] + (c.sube ?? 0), s.lentes.en[1] + (c.sale ?? 0)); o.scale.setScalar(s.lentes.escala * (c.escala ?? 1)); }
           else { o.position.set(...c.en.map((v, i) => s.centro[i] + v * s.radios[i] / BASE[i])); o.rotation.set(...c.giro); o.scale.setScalar(s.radios[0] / BASE[0]); }
           s.grupo.add(o);
         }
