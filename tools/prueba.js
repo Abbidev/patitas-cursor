@@ -31,7 +31,7 @@ module.exports = function prueba({ ventanas, listas, guardian, juego, abrirPanel
       await abrirPanel(); await espera(900);
       fs.writeFileSync(path.join(process.env.GATITO_PRUEBA, 'panel.png'), (await p().webContents.capturePage()).toPNG());
       const tocar = (clave, i) => js(`document.querySelector('[data-clave=${clave}]').children[${i}].click()`);
-      await tocar('color', 1); await tocar('puntero', 1); await tocar('diseno', 1); await js("document.querySelectorAll('#llaves input')[0].click()"); await espera(500);
+      await tocar('color', 1); await tocar('puntero', 1); await tocar('diseno', 1); await js("document.querySelector('[data-llave=escribir]').click()"); await espera(500);
       await js("const i = document.querySelector('[data-rango=tamanoPuntero]'); i.value = 0.5; i.oninput()"); await espera(200);
       console.log('panel: guardo', JSON.stringify(leer()));
       await js("document.querySelector('.cuerpo').scrollTop = 9999"); await espera(300);

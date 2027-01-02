@@ -12,7 +12,7 @@ const COLORES_PERRO = { rojo: ['Rojo', '#e5924c'], negro: ['Negro fuego', '#4b45
 const DISENOS = { H: 'Gatito', S: 'Shiba', D: 'Low-poly' };
 const PUNTEROS = { redondo: 'Redondo', flecha: 'Flecha', no: 'Ninguno' };
 const COLORES_PUNTERO = { rosa: ['Rosa', '#ff5c8a'], rojo: ['Rojo', '#e5383b'], naranja: ['Naranja', '#f5852a'], amarillo: ['Amarillo', '#f2b705'], verde: ['Verde', '#3fa563'], celeste: ['Celeste', '#3fa7e0'], violeta: ['Violeta', '#8a5bd6'], negro: ['Negro', '#1d1a1c'] };
-const TECLADOS = { rosa: 'Rosa', rojo: 'Rojo', amarillo: 'Amarillo', verde: 'Verde', celeste: 'Celeste', gris: 'Gris claro', negro: 'Negro', rgb: 'RGB, cambia de colores' };
+const TECLADOS = { rosa: 'Rosa', rojo: 'Rojo', amarillo: 'Amarillo', verde: 'Verde', celeste: 'Celeste', gris: 'Gris', negro: 'Negro', rgb: 'RGB' };
 const TEMAS = { sistema: 'Sistema', claro: 'Claro', oscuro: 'Oscuro' };
 const RANGOS = { tamano: [18, 60, 34, 1], tamanoPuntero: [0.4, 2, 1, 0.05], borde: [0, 2.5, 1, 0.1], volumen: [0, 1, 0.5, 0.05] }; // minimo, maximo, normal y paso
 const CATALOGO = { cabeza: ['chef', 'dormir', 'corona', 'tiburon'], cara: ['anteojos', 'lentes3d'], mono: ['mono'], espalda: ['mochila', 'alitas'] }; // uno por lugar
@@ -169,7 +169,7 @@ const enviarPanel = () => panel.webContents.send('panel', { ...config, pausado }
 const enRango = (k, v) => typeof v === 'number' && v >= RANGOS[k][0] && v <= RANGOS[k][1];
 const limpiar = (c) => Object.fromEntries(Object.entries(c ?? {}).filter(([k, v]) => Object.hasOwn(CATALOGO, k) && CATALOGO[k].includes(v))); // respeta el orden: la animacion la da lo ultimo que se puso
 
-const ANCHO_PANEL = 400, ALTO_PANEL = 796;
+const ANCHO_PANEL = 400, ALTO_PANEL = 470;
 function crearPanel() {
   panel = new BrowserWindow({
     width: ANCHO_PANEL, height: ALTO_PANEL, show: false, frame: false, transparent: true, resizable: false, maximizable: false, fullscreenable: false,

@@ -26,11 +26,21 @@ button { font: inherit; color: inherit; cursor: inherit; margin: 0; background: 
 :focus-visible { outline: 2px solid var(--tinta); outline-offset: 2px; }
 .ventana { background: var(--fondo); border: 2px solid #2a1815; outline: 3px solid #fff; border-radius: 12px; overflow: hidden; } /* linea oscura y borde blanco, como la mascota */
 .principal { background: var(--accion); color: var(--sobre); font-weight: 600; border-radius: 7px; padding: 7px 16px; }
-.principal:hover { background: var(--accion-encima); }
+.principal:hover:enabled { background: var(--accion-encima); }
+.principal:disabled { opacity: .45; }
 .secundario { border: 1px solid var(--borde); border-radius: 7px; padding: 5px 14px; }
 .secundario:hover:enabled { background: var(--elegido); }
 .secundario:disabled { opacity: .45; }
 .cerrar { width: 32px; height: 32px; padding: 0; border-radius: 7px; color: var(--gris); }
 .cerrar:hover { background: var(--elegido); color: var(--tinta); }
 .cerrar svg { display: block; margin: auto; }
+/* Pestañas del panel y del vestidor: aria-selected o aria-pressed marca la elegida */
+.pestanas { flex: none; display: flex; justify-content: space-between; border-bottom: 1px solid var(--linea); }
+.pestanas button { position: relative; display: grid; justify-items: center; gap: 1px; padding: 3px 2px 7px; color: var(--gris); font-size: 12px; }
+.pestanas svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; transition: transform .18s cubic-bezier(.3, 1.8, .6, 1); }
+.pestanas button::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; border-radius: 2px; background: var(--tinta); transform: scaleX(0); transition: transform .2s ease-out; }
+.pestanas button:hover { color: var(--tinta); }
+.pestanas :is([aria-pressed=true], [aria-selected=true]) { color: var(--tinta); font-weight: 600; }
+.pestanas :is([aria-pressed=true], [aria-selected=true])::after { transform: none; }
+.pestanas :is([aria-pressed=true], [aria-selected=true]) svg { transform: translateY(-1px) scale(1.1); }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

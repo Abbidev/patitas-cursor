@@ -10,14 +10,7 @@
   header { flex: none; display: flex; align-items: center; justify-content: space-between; padding: 10px 10px 2px 17px; -webkit-app-region: drag; }
   h1 { font-size: 18px; }
   header .cerrar { -webkit-app-region: no-drag; width: 32px; height: 32px; }
-  nav { flex: none; display: flex; justify-content: space-between; margin: 0 13px; border-bottom: 1px solid var(--linea); }
-  nav button { position: relative; display: grid; justify-items: center; gap: 1px; padding: 3px 2px 7px; color: var(--gris); font-size: 12px; }
-  nav svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; transition: transform .18s cubic-bezier(.3, 1.8, .6, 1); }
-  nav button::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; border-radius: 2px; background: var(--tinta); transform: scaleX(0); transition: transform .2s ease-out; }
-  nav [aria-pressed=true]::after { transform: none; }
-  nav [aria-pressed=true] svg { transform: translateY(-1px) scale(1.1); }
-  nav button:hover { color: var(--tinta); }
-  nav [aria-pressed=true] { color: var(--tinta); font-weight: 600; }
+  .pestanas { margin: 0 13px; }
   #cosas { flex: 1; min-height: 0; padding: 10px 17px; display: grid; grid-template-columns: repeat(3, 1fr); grid-auto-rows: 82px; gap: 10px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--borde) transparent; transition: opacity .2s; }
   .cosa { position: relative; padding: 0; border-radius: 8px; background: var(--alto); border: 2px solid transparent; display: grid; place-items: center; }
   .cosa:hover:enabled { border-color: var(--borde); }
@@ -47,7 +40,7 @@
   <div id="dejalo" hidden><svg viewBox="0 0 170 68" aria-hidden="true"><path d="M14 5H156a9 9 0 0 1 9 9V34a9 9 0 0 1 -9 9H99L85 61L71 43H14a9 9 0 0 1 -9 -9V14a9 9 0 0 1 9 -9Z" fill="#fff" stroke="#fff" stroke-width="8"/><path d="M14 5H156a9 9 0 0 1 9 9V34a9 9 0 0 1 -9 9H99L85 61L71 43H14a9 9 0 0 1 -9 -9V14a9 9 0 0 1 9 -9Z" fill="var(--fondo)" stroke="#2a1815" stroke-width="2"/></svg><span>Dejá el gato acá</span></div>
   <section id="cartel" class="ventana">
     <header><h1>Vestidor</h1><button class="cerrar" id="cerrar" aria-label="Cerrar el vestidor"><svg width="12" height="12" viewBox="0 0 12 12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M1 1l10 10M11 1L1 11"/></svg></button></header>
-    <nav aria-label="Tipos de cosméticos"></nav>
+    <nav class="pestanas" aria-label="Tipos de cosméticos"></nav>
     <div id="cosas"></div>
     <footer><span id="aviso" role="status">Después elegí qué ponerle</span><button class="secundario" id="sacar">Sacar todo</button><button class="principal" id="ok">Listo</button></footer>
   </section>
