@@ -19,6 +19,18 @@
   .cosa[aria-pressed=true] { background: var(--elegido); border-color: var(--tinta); }
   .cosa[aria-pressed=true]::after { content: ""; position: absolute; right: 4px; top: 4px; width: 18px; height: 18px; border-radius: 50%; background: var(--tinta); }
   .cosa[aria-pressed=true]::before { content: ""; position: absolute; z-index: 1; right: 10px; top: 7px; width: 6px; height: 10px; border: solid var(--fondo); border-width: 0 2px 2px 0; transform: rotate(42deg); }
+  .ranura { position: relative; display: grid; }
+  #color { position: absolute; right: 5px; bottom: 5px; width: 24px; height: 24px; padding: 0; border-radius: 50%; border: 2px solid #fff; outline: 2px solid var(--tinta); outline-offset: 0; }
+  #color:hover { transform: scale(1.12); }
+  #color:focus-visible { outline-width: 3.5px; }
+  #colores { position: fixed; inset: auto; margin: 0; width: 150px; height: 110px; padding: 9px 12px; background: var(--alto); color: var(--tinta); border: 2px solid #2a1815; outline: 2.5px solid #fff; border-radius: 11px; overflow: visible; }
+  #colores:popover-open { animation: abre .16s ease-out; }
+  @keyframes abre { from { opacity: 0; transform: scale(.85); } }
+  #colores p { margin: 0 0 7px; font-size: 12.5px; font-weight: 600; text-align: center; }
+  #colores div { display: grid; grid-template-columns: repeat(3, 26px); justify-content: space-between; row-gap: 9px; }
+  #colores button { width: 26px; height: 26px; padding: 0; border-radius: 50%; box-shadow: 0 0 0 1px var(--borde); }
+  #colores button:hover { transform: scale(1.1); }
+  #colores [aria-pressed=true] { box-shadow: 0 0 0 2px var(--alto), 0 0 0 4px var(--tinta); }
   .cosa small { display: none; }
   .detalles { grid-auto-rows: 118px !important; }
   .detalles .cosa { align-content: center; gap: 5px; }
@@ -39,7 +51,7 @@
   #dejalo span { position: absolute; left: 0; right: 0; top: 11px; text-align: center; font-size: 16px; font-weight: 600; white-space: nowrap; }
   @keyframes aparece { from { opacity: 0; transform: scale(.4); } }
   @keyframes salta { 50% { transform: translateY(-5px); } }
-  @media (prefers-reduced-motion: reduce) { #dejalo { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { #dejalo, #colores:popover-open { animation: none; } }
 </style>
 <div id="todo" class="esperando">
   <canvas id="escenario" aria-hidden="true"></canvas>
@@ -49,6 +61,7 @@
     <header><h1>Vestidor</h1><button class="cerrar" id="cerrar" aria-label="Cerrar el vestidor"><svg width="12" height="12" viewBox="0 0 12 12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M1 1l10 10M11 1L1 11"/></svg></button></header>
     <nav class="pestanas" aria-label="Tipos de cosméticos"></nav>
     <div id="cosas"></div>
+    <div id="colores" popover aria-label="Colores del moño"><p>Color del moño</p><div></div></div>
     <footer><span id="aviso" role="status">Después elegí qué ponerle</span><button class="secundario" id="sacar">Sacar todo</button><button class="principal" id="ok">Listo</button></footer>
   </section>
 </div>

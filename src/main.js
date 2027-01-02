@@ -67,8 +67,9 @@ function iniciar() {
     liberar();
   });
   ipcMain.on('cerrar-vestidor', cerrarVestidor);
+  ipcMain.on('pintado', (e) => BrowserWindow.fromWebContents(e.sender)?.alPintar?.());
   ipcMain.on('pausar', alternarPausa); ipcMain.on('cerrar-panel', () => panel?.hide()); ipcMain.on('salir', () => app.quit());
-  menu();
+  menu(); setTimeout(prepararVentanas, 1500);
   globalShortcut.register(ATAJO, alternarPausa);
   crearVentanas();
   oculta = new BrowserWindow({ show: false, width: 1, height: 1 }); // solo recibe los avisos de la rueda
@@ -181,15 +182,27 @@ function crearPanel() {
   panel.on('blur', () => { panel.hide(); panel.cerradoEn = Date.now(); });
   panel.webContents.on('console-message', (e) => { if (e.level === 'error') console.error('[panel]', e.message); });
   panel.webContents.on('did-finish-load', enviarPanel);
-  return panel.loadFile(path.join(__dirname, 'panel.html'));
+  return panel.cargada = panel.loadFile(path.join(__dirname, 'panel.html'));
+}
+
+// Las ventanas se muestran recien cuando ya dibujaron todo: aparecen invisibles, avisan con 'pintado' y ahi se ven
+async function mostrarEntera(v, aviso) {
+  const turno = v.turno = (v.turno ?? 0) + 1, pinto = new Promise((r) => { v.alPintar = r; setTimeout(r, 3000); }); // por si nunca avisa
+  v.setOpacity(0); v.show(); v.focus(); v.webContents.send(aviso);
+  await pinto; if (!v.isDestroyed() && v.turno === turno) v.setOpacity(1);
+}
+// La primera vez tardan en cargar: se preparan escondidas un rato despues de arrancar
+async function prepararVentanas() {
+  try { if (!panel || panel.isDestroyed()) await crearPanel(); if (!vestidor || vestidor.isDestroyed()) { await crearVestidor(); enviarVestidor(); } } catch {} // si se cierra mientras cargan, no importa
 }
 
 async function abrirPanel() {
-  if (!panel || panel.isDestroyed()) await crearPanel();
+  if (!panel || panel.isDestroyed()) crearPanel();
+  await panel.cargada;
   const b = tray.getBounds(), a = screen.getDisplayNearestPoint(b).workArea, alto = Math.min(ALTO_PANEL, a.height - 16), ancho = ANCHO_PANEL;
   const entre = (v, min, max) => Math.round(Math.max(min, Math.min(max, v)));
   panel.setBounds({ width: ancho, height: alto, x: entre(b.x + b.width / 2 - ancho / 2, a.x + 8, a.x + a.width - ancho - 8), y: entre(b.y - alto - 8, a.y + 8, a.y + a.height - alto - 8) });
-  enviarPanel(); panel.show(); panel.focus();
+  enviarPanel(); await mostrarEntera(panel, 'mostrar');
 }
 // Al tocar el icono con el panel abierto, Windows primero le saca el foco y lo esconde: ese click no lo vuelve a abrir
 const alternarPanel = () => { if (panel?.isVisible()) panel.hide(); else if (Date.now() - (panel?.cerradoEn ?? 0) > 300) abrirPanel(); };
@@ -210,16 +223,17 @@ async function crearVestidor() {
   v.webContents.on('console-message', (e) => { if (e.level === 'error') console.error('[vestidor]', e.message); });
   for (const ev of ['closed', 'hide']) v.on(ev, liberar);
   v.webContents.on('render-process-gone', () => v.destroy());
-  await v.loadFile(path.join(__dirname, 'vestidor.html'));
+  return v.cargada = v.loadFile(path.join(__dirname, 'vestidor.html'));
 }
 function liberar() { if (capturado) { capturado = false; ventanas.forEach(enviar); } } // pase lo que pase, la mascota vuelve
 async function abrirVestidor() {
   if (quieto()) return;
-  if (!vestidor || vestidor.isDestroyed()) await crearVestidor();
+  if (!vestidor || vestidor.isDestroyed()) crearVestidor();
+  await vestidor.cargada; if (quieto()) return;
   panel?.hide(); if (vestidor.isVisible()) return vestidor.focus();
   const a = screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).workArea;
   vestidor.setBounds({ width: ANCHO_VESTIDOR, height: ALTO_VESTIDOR, x: a.x + a.width - ANCHO_VESTIDOR - 4, y: a.y + a.height - ALTO_VESTIDOR - 4 }); // en la esquina, cerca del reloj
-  enviarVestidor(); vestidor.show(); vestidor.focus(); vestidor.webContents.send('abrir');
+  enviarVestidor(); await mostrarEntera(vestidor, 'abrir');
 }
 function cerrarVestidor() { if (vestidor && !vestidor.isDestroyed() && vestidor.isVisible()) vestidor.hide(); }
 

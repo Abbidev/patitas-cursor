@@ -3,18 +3,18 @@ import * as THREE from 'three';
 import { crearEscena } from './escena.js';
 import { crearPasos } from './pasos.js';
 import { crearSonidos } from './sonidos.js';
-import { crearPieza, crearLisa, crearCortina } from './piezas.js';
+import { TINTES, crearPieza, crearLisa, crearCortina } from './piezas.js';
 import { ESPECIALES, especial } from './cosmeticos.js';
 
 const NOMBRES = { chef: 'Gorro de chef', dormir: 'Gorro de dormir', tiburon: 'Gorro de tiburón', mono: 'Moño rosa', 'mono-rojo': 'Moño rojo', 'mono-amarillo': 'Moño amarillo', 'mono-celeste': 'Moño celeste', 'mono-lila': 'Moño lila', 'mono-negro': 'Moño negro', anteojos: 'Anteojos', lentes3d: 'Lentes 3D', mochila: 'Mochila', alitas: 'Alitas' };
 const SECCIONES = { // nombre y dibujo de cada categoria. Especiales: los que cambian lo que hace la mascota cuando queda quieta
   todo: ['Todo', '<rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/>'],
-  cabeza: ['Gorros', '<path d="M7 19v-6a4.300 4.300 0 0 1-.5-8.500 6.300 6.300 0 0 1 11 0A4.300 4.300 0 0 1 17 13v6zM7 16h10"/>'],
+  cabeza: ['Cabeza', '<path d="M7 19v-6a4.300 4.300 0 0 1-.5-8.500 6.300 6.300 0 0 1 11 0A4.300 4.300 0 0 1 17 13v6zM7 16h10"/>'],
   cara: ['Lentes', '<circle cx="6.800" cy="14" r="3.800"/><circle cx="17.200" cy="14" r="3.800"/><path d="M10.600 13.200q1.400-1 2.800 0M3.200 12.500L5 7M20.800 12.500L19 7"/>'],
-  mono: ['Moños', '<path d="M10 10.500L4 7v10l6-3.500M14 10.500L20 7v10l-6-3.500"/><rect x="10" y="9.500" width="4" height="5" rx="1.500"/>'],
   espalda: ['Espalda', '<path d="M6 20v-9a6 6 0 0 1 12 0v9zM9.500 5.500V4a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v1.500M9 20v-5h6v5M9.500 11h5"/>'],
   especiales: ['Especiales', '<circle cx="12" cy="12" r="8.500"/><path d="M10.200 8.600v6.800l5.300-3.400z"/>'],
 };
+const LUGARES = { cabeza: ['cabeza', 'mono'] }; // el moño va en otro lugar que los gorros, asi se pueden usar juntos, pero se elige en la misma categoria
 const ANCHO = 282, ALTO = 309, ARRIBA = 58, CX = ANCHO / 2, INCLINA = 0.36, MEDIO = 2.0, U = ANCHO / 2 / MEDIO; // MEDIO: unidades del centro al costado. U: pixeles por unidad
 const ESCALA = 0.92; // de la mascota: a la medida del probador, sin importar el tamaño que tenga afuera
 const $ = (s) => document.querySelector(s), limitar = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -54,6 +54,7 @@ let cfg = null, seccion = 'todo', puesto = {}, adentro = false, saliendo = false
 let actua = null, vuelta = 0, espaldas = 0, // vuelta: segundos que queda de espaldas
    giro = 0, metaGiro = 0, arrastre = null, // cuanto la giro quien la viste
    cierre = 0, metaCierre = 0, alLlegar = null, altura = 1; // cortina: 0 abierta, 1 cerrada
+let fotos = {}, colorMono = 'mono'; // el ultimo moño que se uso
 let t = 0, antes = 0, fila = null, cambiando = false; // fila: lo ultimo que se eligio y todavia no se puso
 const esperar = (s) => new Promise((r) => setTimeout(r, s * 1000));
 
@@ -63,14 +64,16 @@ vestidor.alConfigurar((c, catalogo) => {
   escena.borde(c.borde * U * ESCALA * 0.06, U * ESCALA * 0.06);
   sonidos.configurar(c); escena.elegir(c.diseno); escena.gato.pintar(c.color);
   if (!cambiando) { puesto = { ...c.cosmeticos }; escena.vestir(puesto); }
-  marcar(); if (primera) requestAnimationFrame(cuadro);
+  marcar(); if (primera) { escena.dibujar(); requestAnimationFrame(cuadro); }
 });
 vestidor.alAbrir(() => {
-  muestra = hace = vuelta = espaldas = giro = metaGiro = 0; arrastre = null; adentro = saliendo = cambiando = false; fila = puntero = alLlegar = null; entra = encima = cierre = metaCierre = 0; altura = 1; abierto = t;
-  estado();
-  const chico = { opacity: 0, transform: 'scale(.6) translateX(-30px)' };
-  $('#cartel').animate([chico, { ...chico, offset: 0.35 }, { opacity: 1, transform: 'scale(1.04)', offset: 0.8 }, { opacity: 1, transform: 'none' }], { duration: 620, easing: 'ease-out' });
-  nube(0.9, 1.3, 1.25, 20); sonidos.sonar('puf');
+  muestra = hace = vuelta = espaldas = giro = metaGiro = 0; arrastre = null; adentro = saliendo = cambiando = false; fila = puntero = alLlegar = null; entra = encima = cierre = metaCierre = 0; altura = 1; abierto = null;
+  estado(); $('#colores').hidePopover(); $('#cartel').style.opacity = 0;
+  Promise.all([...document.images].map((i) => i.decode().catch(() => {}))).then(() => requestAnimationFrame(() => requestAnimationFrame(() => { // recien ahora se ve la ventana: probador y menu aparecen juntos
+    vestidor.pintado(); abierto = t; $('#cartel').style.opacity = '';
+    $('#cartel').animate([{ opacity: 0, transform: 'scale(.7) translateX(-30px)' }, { opacity: 1, transform: 'scale(1.03)', offset: 0.65 }, { opacity: 1, transform: 'none' }], { duration: 420, easing: 'ease-out' });
+    nube(0.9, 1.3, 1.25, 20); sonidos.sonar('puf');
+  })));
 });
 function estado() {
   $('#todo').classList.toggle('esperando', !adentro); $('#dejalo').hidden = $('#aviso').hidden = adentro || saliendo; $('#ok').hidden = $('#sacar').hidden = $('#girar').hidden = !adentro;
@@ -79,16 +82,26 @@ function estado() {
 }
 
 function armar(catalogo) {
-  const fotos = retratos(Object.values(catalogo).flat());
-  for (const id in SECCIONES) { const b = document.createElement('button'); const [nombre, dibujo] = SECCIONES[id]; b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${dibujo}</svg>${nombre}`; b.dataset.seccion = id; b.onclick = () => { if (seccion === id) return; seccion = id; marcar(); $('#cosas').scrollTop = 0; let i = 0; for (const c of document.querySelectorAll('.cosa:not([hidden])')) c.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 200, delay: 28 * i++, fill: 'backwards', easing: 'ease-out' }); }; $('nav').append(b); }
+  fotos = retratos(Object.values(catalogo).flat());
+  for (const id in SECCIONES) { const b = document.createElement('button'); const [nombre, dibujo] = SECCIONES[id]; b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${dibujo}</svg>${nombre}`; b.dataset.seccion = id; b.onclick = () => { if (seccion === id) return; seccion = id; marcar(); $('#cosas').scrollTop = 0; let i = 0; for (const c of document.querySelectorAll('#cosas > :not([hidden])')) c.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 200, delay: 28 * i++, fill: 'backwards', easing: 'ease-out' }); }; $('nav').append(b); }
   $('#sacar').onclick = () => vestir({});
-  for (const lugar in catalogo) for (const id of catalogo[lugar]) {
+  for (const lugar in catalogo) for (const id of lugar === 'mono' ? ['mono'] : catalogo[lugar]) {
     const b = document.createElement('button'); b.className = 'cosa'; Object.assign(b.dataset, { lugar, id });
     const detalle = ESPECIALES[id]; b.innerHTML = `<img alt="" src="${fotos[id]}">${detalle ? `<small>${detalle}</small>` : ''}`; b.title = NOMBRES[id] + (detalle ? `. Cuando queda quieta: ${detalle.toLowerCase()}` : ''); b.setAttribute('aria-label', b.title);
     b.onclick = () => { // lo que se pone va al final: si hay dos especiales, la animacion la da el ultimo
-      const c = { ...(fila ?? puesto) }, sale = c[lugar] === id; delete c[lugar]; if (!sale) c[lugar] = id; rebotar(b, !sale); vestir(c, sale ? null : lugar === 'espalda' ? 'espalda' : ESPECIALES[id] ? 'especial' : null); };
+      const id = b.dataset.id, c = { ...(fila ?? puesto) }, sale = c[lugar] === id; delete c[lugar]; if (!sale) c[lugar] = id; rebotar(b, !sale); vestir(c, sale ? null : lugar === 'espalda' ? 'espalda' : ESPECIALES[id] ? 'especial' : null); };
+    if (lugar === 'mono') { // al ponerlo aparece un circulito que abre los colores
+      const r = document.createElement('div'), k = document.createElement('button'); r.className = 'ranura'; k.id = 'color'; k.setAttribute('popovertarget', 'colores'); k.setAttribute('aria-label', 'Elegir el color del moño'); k.title = 'Elegir el color'; r.append(b, k); $('#cosas').append(r); continue;
+    }
     $('#cosas').append(b);
   }
+  for (const id of catalogo.mono) {
+    const b = document.createElement('button'); b.dataset.color = id; b.style.background = '#' + TINTES[id].toString(16); b.title = NOMBRES[id].replace('Moño ', '').replace(/^./, (l) => l.toUpperCase()); b.setAttribute('aria-label', NOMBRES[id]);
+    b.onclick = () => { if ((fila ?? puesto).mono !== id) vestir({ ...(fila ?? puesto), mono: id }); }; $('#colores div').append(b);
+  }
+  $('#colores').addEventListener('beforetoggle', (e) => { // al costado de la tarjeta, para no tapar el moño
+    if (e.newState !== 'open') return; const c = $('#color').parentElement.getBoundingClientRect(), m = e.target; m.style.left = `${c.right + 166 < innerWidth - 10 ? c.right + 8 : c.left - 158}px`; m.style.top = `${limitar(c.bottom - 110, 110, innerHeight - 134)}px`;
+  });
 }
 function rebotar(b, pone) { // un saltito de la tarjeta al tocarla
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -97,11 +110,14 @@ function rebotar(b, pone) { // un saltito de la tarjeta al tocarla
 }
 function marcar() {
   $('#cosas').classList.toggle('detalles', seccion === 'especiales');
-  const actual = fila ?? puesto;
+  const actual = fila ?? puesto, mono = document.querySelector('.cosa[data-lugar=mono]');
+  colorMono = actual.mono ?? colorMono;
+  if (mono && mono.dataset.id !== colorMono) { mono.dataset.id = colorMono; mono.querySelector('img').src = fotos[colorMono]; mono.title = NOMBRES[colorMono]; mono.setAttribute('aria-label', mono.title); }
+  if (mono) { $('#color').hidden = !adentro || !actual.mono; $('#color').style.background = '#' + TINTES[colorMono].toString(16); if ($('#color').hidden) $('#colores').hidePopover(); }
+  for (const b of document.querySelectorAll('[data-color]')) b.setAttribute('aria-pressed', b.dataset.color === actual.mono);
   for (const b of document.querySelectorAll('[data-seccion]')) b.setAttribute('aria-pressed', b.dataset.seccion === seccion);
   $('#sacar').disabled = !adentro || !Object.keys(actual).length;
-  for (const b of document.querySelectorAll('.cosa')) { b.hidden = seccion === 'especiales' ? !ESPECIALES[b.dataset.id] : seccion !== 'todo' ? b.dataset.lugar !== seccion : b.dataset.lugar === 'mono' && b.dataset.id !== (actual.mono ?? 'mono'); // en Todo va un solo moño; los colores, en su pestaña
-    b.setAttribute('aria-pressed', actual[b.dataset.lugar] === b.dataset.id); }
+  for (const b of document.querySelectorAll('.cosa')) { b.hidden = seccion === 'especiales' ? !ESPECIALES[b.dataset.id] : seccion !== 'todo' && !(LUGARES[seccion] ?? [seccion]).includes(b.dataset.lugar); if (b === mono) b.parentElement.hidden = b.hidden; b.setAttribute('aria-pressed', actual[b.dataset.lugar] === b.dataset.id); }
 }
 function retratos(ids) { // una foto de cada pieza para su tarjeta
   const r = new THREE.WebGLRenderer({ alpha: true, antialias: true }), e = new THREE.Scene(), c = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 20), fotos = {};
@@ -150,7 +166,7 @@ lienzo.onpointermove = (e) => { if (arrastre) { metaGiro = arrastre.desde + (e.c
 lienzo.onpointerup = lienzo.onpointercancel = () => { arrastre = null; };
 for (const b of document.querySelectorAll('#girar button')) b.onclick = () => { metaGiro += Number(b.dataset.lado) * Math.PI / 4; vuelta = 0; };
 $('#ok').onclick = salir; $('#cerrar').onclick = salir;
-addEventListener('keydown', (e) => { if (e.key === 'Escape') salir(); });
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#colores').matches(':popover-open')) salir(); });
 window.diagnostico = () => ({ adentro, puesto, cierre, cambiando, saliendo });
 
 const u0 = () => t - contento; // segundos desde el saltito

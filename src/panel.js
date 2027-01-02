@@ -90,9 +90,10 @@ panel.alConfigurar((c, opciones, rangos, colores) => { // colores: en que clave 
   dibujarPunteros(opciones.colorPuntero.find(([v]) => v === c.colorPuntero)[2]);
   $('#pausar').textContent = c.pausado ? 'Reanudar' : 'Pausar'; $('#vestidor').disabled = c.pausado; $('.vista').classList.toggle('pausada', c.pausado);
   $('#nombre').textContent = opciones.diseno.find(([v]) => v === c.diseno)[1]; $('#estado').textContent = c.pausado ? 'En pausa' : 'Siguiendo tu mouse';
-  mostrar(); if (primera) requestAnimationFrame(cuadro);
+  mostrar(); if (primera) { retratar(); escena.dibujar(); requestAnimationFrame(cuadro); } // escondida tambien dibuja, asi al abrir ya esta todo
 });
 function mostrar() { escena.elegir(cfg.diseno); escena.gato.pintar(cfg[colorDe[cfg.diseno]]); escena.vestir(cfg.cosmeticos); escena.teclado.pintar(cfg.teclado); escena.borde(cfg.borde * 5, 5); }
+panel.alMostrar(() => requestAnimationFrame(() => requestAnimationFrame(() => panel.pintado())));
 $('#vestidor').onclick = () => panel.vestidor();
 $('#pausar').onclick = () => panel.pausar();
 $('#cerrar').onclick = () => panel.cerrar();
